@@ -1,6 +1,6 @@
 # Motion and Intensity Separation: Current Progress
 
-Last updated: 2026-11-27.
+Last updated: 2026-11-29.
 
 ## Current status (2026-11-18; 2D items from 2026-10-30)
 
@@ -33,6 +33,9 @@ at the end of this file.
   (2026-11-27). 224 tests pass (2026-11-27) in this machine's `nf-crt` conda
   environment (Python 3.11, torch 2.14.0, numpy 1.26.4, h5py 3.16.0); 136 passed earlier
   in the second machine's `.venv-hash-sweep` and Vista's `$WORK/envs/nf-crt`.
+- **Comparisons:** cross-run figures, tables and evaluation records are in
+  [comparisons/](comparisons/) (one folder per comparison with a README; index in
+  [comparisons/README.md](comparisons/README.md)); `results/` holds single runs (2026-11-29).
 - **Local only on the second machine (not on GitHub):** `model.pt` of the DCE-MOBY runs
   (33 files, 116 MB) and `predictions.npz` (14 files, 454 MB). Re-scoring, branch GIFs
   and the embedding figures need `model.pt`.
@@ -352,6 +355,22 @@ No research experiment or parameter search was launched. New integration fixture
 used initialized models without optimizer updates; existing numerical unit tests
 retain their small synthetic optimizer checks. These checks establish software
 consistency, not model quality on the new benchmark.
+
+### Comparison folder (2026-11-29)
+
+Agreed with the user: cross-run comparisons get their own tracked folder,
+[comparisons/](comparisons/), next to `results/`, which keeps single runs. Each comparison
+folder has a README with the question, the compared runs, the tool and code commit, the
+PROGRESS section with its conclusions and the figures embedded; numbers stay in the JSON
+files and here. [comparisons/README.md](comparisons/README.md) indexes them and states the
+conventions. Eleven existing comparisons were moved from `results/` with `git mv` (no file
+content changed; the inverse figure PNGs were renamed into folders, e.g.
+`inverse_full_20261125_comparison_frames.png` to `inverse_full_20261125/comparison_frames.png`,
+and `inverse_eval_20261127.log` to `inverse_eval_20261127/run.log`), and the links in this
+file now point there. Paths recorded inside the moved JSON files still name `results/`. The
+baseline rank selection `results/baselines_20261014_8k_selection.json` stays in `results/`
+because [baselines.py](baselines.py) writes it next to its runs. The smoke-run figure
+(`inverse_smoke_20261118`) was drawn by a script that was never committed.
 
 ## Training readability refactor
 
@@ -1483,8 +1502,8 @@ SS(r) embedding: [svd_ranks.csv](results/dce_moby_svd_20261025_z100_w1250_embedd
 | B | SS(25) | 1,539,500 | 12.12% | 51.61 | 0.9988 |
 | B | NF (plateau, 3 runs) | 776,062 | 11.96% +- 0.28 | 51.73 +- 0.21 | 0.9985 |
 
-Figures and tables: [A](results/dce_moby_embedding_20261025_A_all_frames/table.md),
-[B](results/dce_moby_embedding_20261025_B_test_frames/table.md) (each folder holds
+Figures and tables: [A](comparisons/dce_moby_embedding_20261025_A_all_frames/),
+[B](comparisons/dce_moby_embedding_20261025_B_test_frames/) (each folder holds
 `fig_singular_values`, `fig_frames`, `fig_activity_curves`, `fig_nf_decomposition` and
 `table` PNGs, plus `embedding_figures.json` with every choice).
 
@@ -1796,7 +1815,7 @@ summary row is byte-identical to the one the run wrote on Vista.
   frame 0. The median per breathing phase is 1.6-7.2%; the median per 72 s block is
   3.2-3.5% over the whole series.
 - Embedding figures and table (job 1104766, 16.5 min, 49.9 GB),
-  [results/dce_moby_embedding_20261027_full_A_all_frames/](results/dce_moby_embedding_20261027_full_A_all_frames/):
+  [comparisons/dce_moby_embedding_20261027_full_A_all_frames/](comparisons/dce_moby_embedding_20261027_full_A_all_frames/):
 
   | Method | Parameters | RRMSE | PSNR (dB) | SSIM | Rank choice |
   |---|---:|---:|---:|---:|---|
@@ -1852,7 +1871,7 @@ weighted mean with each frame's own respiratory-phase mask, for the whole lesion
   recorded commit changed.
 - Run on this machine (3.4 min, 5.3 GB) with the formal run's `model.pt` (sha256 equal to
   Vista's) and `--data-file ~/Data/dce-moby/moby_z100.h5` (recorded sha256):
-  [results/dce_moby_lesion_curves_20261030_full_A/](results/dce_moby_lesion_curves_20261030_full_A/).
+  [comparisons/dce_moby_lesion_curves_20261030_full_A/](comparisons/dce_moby_lesion_curves_20261030_full_A/).
   The rebuilt SS(17) and SS(21) reproduce the saved RRMSE (difference below 1e-12) and
   singular values (2e-13). An earlier scratch computation of the same definition agrees
   to 1e-7.
@@ -1971,7 +1990,7 @@ on 3D frames), and the command on a tiny embedding run whose t0 is not at phase 
 four rejections. 145 tests pass.
 
 Run locally (code `fd30541`, 7.5 GB peak, about 1 min):
-[results/dce_moby_reference_intensity_20261104_full_A/](results/dce_moby_reference_intensity_20261104_full_A/reference_intensity.json).
+[comparisons/dce_moby_reference_intensity_20261104_full_A/](comparisons/dce_moby_reference_intensity_20261104_full_A/).
 - Frames: phases 0, 50, 100, 150 qualify, 289 frames from -36 to 684 s every 2.5 s.
   Deviation lengths: 9.15e-6 to 9.42e-6 mm for phases 50, 100, 150; the next closest
   phases (89, 139, 189) 6.52e-3 mm. The tolerance lies 16 times above the first and 43
@@ -2968,7 +2987,7 @@ Checked: every run completed with config, loss.csv, loss.png, metrics.json, moni
 run.log and source.zip (proximal runs also inner_loss.csv with 500 rows); the proximal
 "data fidelity before" of outer k + 1 equals the "after" of outer k; POUnet's CG took 9
 iterations per outer iteration. A truth-versus-reconstruction figure of frames 1250, 1325 and
-1400, `results/inverse_smoke_20261118_comparison.png`:
+1400, [comparisons/inverse_smoke_20261118/](comparisons/inverse_smoke_20261118/):
 - both direct runs already show the anatomy (organs, vessels, lesion ring); direct POUnet
   (TV) is smoother, with some streaks at frame 1325;
 - proximal POUnet is noisy in the body and background: it fits below the noise level (0.93),
@@ -2990,7 +3009,7 @@ Apple M4, 24 GB unified memory, MPS. Memory is the lifetime peak physical footpr
 includes MPS buffers; RSS does not).
 
 Component timings (`inverse/benchmark.py`, window, MPS, medians; JSON files in
-`results/inverse_benchmark_20261118/`):
+[comparisons/inverse_benchmark_20261118/](comparisons/inverse_benchmark_20261118/)):
 
 | | render, ms per frame | direct step (4 frames), ms | gradient step, ms per frame | inner step, ms | CG, ms |
 |---|---:|---:|---:|---:|---:|
@@ -3152,7 +3171,7 @@ Runs (`results/inverse_full_20261119_<name>/`, model.pt not committed), all-fram
   kept). Long local runs are now launched detached (setsid + nohup).
 - Two lid-closed sleeps paused runs 3 and 4 (08:53-09:36, 15:36-18:01); compute times above
   exclude them.
-- Figures: `results/inverse_full_20261119_comparison_{frames,curves}.png`
+- Figures: [comparisons/inverse_full_20261119/](comparisons/inverse_full_20261119/)
   (`evaluation/inverse_figures.py`; per-frame RRMSE of its renders equals the saved scores to
   1e-5). Since 2026-11-20 they show the two proximal runs only; the version with direct POUnet
   is in commit 56fd43c.
@@ -3305,7 +3324,7 @@ training 3,352 s. All-frame scores against the earlier runs:
   8 times and the data fidelity rises from 1.16 to 1.21: the iterations trade data fit for
   smoothness. The rise from the warm start therefore does not need the flicker; its cause is
   not shown.
-- Over the series (`results/inverse_full_20261125_comparison_{frames,curves}.png`): the new
+- Over the series ([comparisons/inverse_full_20261125/](comparisons/inverse_full_20261125/)): the new
   run's per-frame error follows the old run's until about 80 s, then grows to 50-53% at the
   late frames (old 47-51%); its activity curve is smooth (the old run's jitters frame to
   frame). Both are blurred, with paired red/blue errors along the body edge.
@@ -3334,7 +3353,7 @@ and use it as a baseline.
   MLP rate 0.001, no penalty, the same LSQR warm start fitted for 5,000 steps). The rates were
   chosen for the nested model on the window and are not tuned for this one.
 - Timings (`inverse/benchmark.py`, the whole-series architectures on the window data, MPS,
-  medians; `results/inverse_benchmark_20261125/`):
+  medians; [comparisons/inverse_benchmark_20261125/](comparisons/inverse_benchmark_20261125/)):
 
   | | render, ms per frame | gradient step, ms per frame | inner step (16,384 points), ms | direct step (4 frames), ms |
   |---|---:|---:|---:|---:|
@@ -3388,7 +3407,7 @@ committed). All-frame scores, with the other proximal runs for reference:
   (0.0200 vs 0.0197; nested 0.0212, POUnet -1..1 0.0210), its pre-contrast level slightly high
   (0.0124 vs 0.0121).
 - The rates are the nested model's, not tuned for this model; not a tuned method comparison.
-- Figures: `results/inverse_full_20261125_comparison_{frames,curves}.png` now show four runs
+- Figures: [comparisons/inverse_full_20261125/](comparisons/inverse_full_20261125/) now show four runs
   (POUnet -1..1, POUnet -100..100, nested, single hash grid); the renders match the saved
   per-frame scores (largest difference 8.4e-6).
 
@@ -3423,7 +3442,7 @@ complete tiny proximal run whose saved metrics are reproduced. 224 tests pass.
 Pixels (row y, column x) on the whole z = 100 series: core (195, 121), depth 3.0 px, 74
 candidates; shell (186, 118), 1.41 px, 97; artery (129, 148), 1.41 px, 8.
 
-Run on the four proximal runs (`results/inverse_eval_20261127/`, code 7051b5e, MPS): each run's
+Run on the four proximal runs ([comparisons/inverse_eval_20261127/](comparisons/inverse_eval_20261127/), code 7051b5e, MPS): each run's
 image scores equal its metrics.json (largest difference 2.2e-16); a first pass from the same code
 before its commit gave identical scores and arrays.
 
@@ -3449,6 +3468,5 @@ Observations (not acted on; causes not tested):
 - Compute: rendering 1,008 s (nested), 377 s (hash), 3 s (POUnet) on MPS; scoring about 155 s per
   run.
 
-Records: `results/inverse_eval_20261127/` (`inverse_eval.json`, `inverse_eval.npz` 3.8 MB,
-`point_curves.png`, `lesion_curves.png`, `per_frame_scores.png`) and its log
-`results/inverse_eval_20261127.log`.
+Records: [comparisons/inverse_eval_20261127/](comparisons/inverse_eval_20261127/) (`inverse_eval.json`, `inverse_eval.npz` 3.8 MB,
+`point_curves.png`, `lesion_curves.png`, `per_frame_scores.png`, and the log `run.log`).

@@ -30,8 +30,12 @@ subsample evaluation times or use the monitoring subset as the evaluation set.
 ## Figures of whole-series reconstructions (2D CRT inverse runs)
 
 ```bash
-python -m motion_static.evaluation.inverse_figures OUT_PREFIX motion_static/results/inverse_full_<date>_<name> ...
+python -m motion_static.evaluation.inverse_figures motion_static/comparisons/<topic>_<date>/comparison \
+    motion_static/results/inverse_full_<date>_<name> ...
 ```
+
+Cross-run outputs belong in [comparisons/](../comparisons/), one folder per comparison with a
+README (conventions in [comparisons/README.md](../comparisons/README.md)).
 
 Writes `OUT_PREFIX_frames.png` (truth, reconstructions and signed errors at five fixed times:
 pre-contrast, wash-in, activity peak, 300 s, 600 s) and `OUT_PREFIX_curves.png` (per-frame
@@ -43,7 +47,7 @@ prints their per-frame RRMSE next to the saved scores; it changes no record.
 
 ```bash
 python -m motion_static.evaluation.inverse_evaluate --runs motion_static/results/inverse_full_<date>_<name> ... \
-    --out NEW_DIR --device mps
+    --out motion_static/comparisons/<topic>_<date> --device mps
 ```
 
 Renders every window frame of each run from its model.pt and writes, in a new folder

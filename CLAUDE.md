@@ -10,6 +10,7 @@ Neural-field (NF) dynamic imaging for PACT (circular Radon transform).
   - `run.py` (single training entry), `losses.py`, `training_monitor.py`, `run_records.py`, `splits.py`, `baselines.py`, `hash_sweep.py`
   - `models/` (hash NF, nested, low-rank), `phantoms/`, `evaluation/` (metrics, plots, GIFs), `experiments/template.json`, `tests/`
   - `results/` is local run output (gitignored except selected records); `archive/` is retired material.
+  - `comparisons/` (tracked) holds cross-run figures, tables and evaluation records, one folder per comparison with a README; index in `comparisons/README.md`.
 - Read `motion_static/PROGRESS.md` (status, conclusions) before work; `METRICS.md` for metric definitions.
 
 ## Roles and scope

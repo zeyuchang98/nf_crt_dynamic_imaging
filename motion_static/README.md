@@ -93,9 +93,14 @@ results/
     monitor_samples.npz        # Exact fixed monitoring indices
     source.zip                 # Actual Python sources, including local edits
     run.log                    # Terminal output and failure details
+comparisons/                   # Tracked; cross-run figures, tables and evaluation records
+  README.md                    # Index and conventions
+  <topic>_<YYYYMMDD>/
+    README.md                  # Question, compared runs, tool and code commit, figures
 ```
 
-The results directory starts empty except for `.gitkeep`. Old experiment presets,
+`results/` holds single runs; comparisons of several runs are written to
+[comparisons/](comparisons/) instead (see its README). The results directory starts empty except for `.gitkeep`. Old experiment presets,
 results and their file links were removed. Historical conclusions remain in
 `PROGRESS.md`. New run directories are never overwritten. `config.json` records
 running/complete/failed status; failures preserve partial outputs for inspection.
