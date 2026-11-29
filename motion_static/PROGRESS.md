@@ -3472,7 +3472,7 @@ Observations (not acted on; causes not tested):
 Records: [comparisons/inverse_eval_20261127/](comparisons/inverse_eval_20261127/) (`inverse_eval.json`, `inverse_eval.npz` 3.8 MB,
 `point_curves.png`, `lesion_curves.png`, `per_frame_scores.png`, and the log `run.log`).
 
-### Proximal nested with ProxNF's penalty (2026-11-29): agreed, queued
+### Proximal nested with ProxNF's penalty (2026-11-29): agreed, window check done, whole series running
 
 Asked by the user: the nested model with a penalty, for a fair comparison with ProxNF. The
 proximal POUnet uses ProxNF's squared spatial gradient, not TV (TV was only in the dropped
@@ -3490,7 +3490,25 @@ problem J(f) = 1/2 DF + 1e4 R_sq(f) and differ only in the representation:
   of any grid.
 - Window check (`experiments/inverse/window_proximal_nested_sqgrad.json`, the inputs of check C
   plus the penalty -> `results/inverse_window_check_20261129_nested_sqgrad1e4/`): a complete run
-  of this path and its DF next to check C's 1.024; not used to choose anything.
+  of this path and its DF next to check C's 1.024; not used to choose anything. Done
+  (code a088f97, 1,610 s, C 780 s; model.pt not committed):
+
+  | Window check | DF warm start -> final | Truth RRMSE warm start -> final (lowest) | PSNR | SSIM | Activity-curve RRMSE |
+  |---|---|---|---:|---:|---:|
+  | C nested, no penalty | 1.235 -> **1.024** | 45.2% -> **43.6%** (43.6%) | **40.49 dB** | 0.957 | **1.8%** |
+  | nested, squared gradient 1e4 | 1.287 -> 1.244 | 45.2% -> 46.4% (44.4%) | 39.97 dB | **0.968** | 1.9% |
+  | B POUnet, squared gradient 1e4 | 1.051 -> 1.132 | 48.6% -> 49.5% (46.1%) | 39.39 dB | 0.952 | 1.7% |
+
+  With the penalty, nested's DF goes from 1.203 after outer 1 up to 1.244 while the
+  objective falls 1.197 -> 0.707 (R about 6.5 times smaller), and the truth RRMSE rises from
+  44.7% after outer 1 to 46.4%: the same pattern as proximal POUnet with this weight, data fit
+  traded for smoothness. SSIM rises (0.957 -> 0.968) while RRMSE and PSNR get worse. Reported to
+  the user; the whole-series run was already queued and started (16:53, on AC power).
+  The warm start (no penalty) should equal check C's, and the nested code path is unchanged
+  since (later changes touch POUnet and `hash_nf` only); its LSQR is identical and its fit
+  losses agree at step 1 but differ from step 1,000 on (MPS is not deterministic). The fitted
+  warm starts have the same truth RRMSE (45.22% / 45.21%) but DF 1.287 against 1.235, so DF
+  differences of about 0.05 can come from this run-to-run variation alone.
 - Timings (`inverse/benchmark.py`, whole-series architecture on the window data, MPS;
   `comparisons/inverse_nested_sqgrad_20261129/`): inner step 166.6 ms with the penalty
   (30.0 ms without: two more model evaluations at the neighbours, with backward), render
