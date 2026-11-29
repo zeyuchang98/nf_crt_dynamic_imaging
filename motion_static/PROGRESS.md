@@ -105,7 +105,8 @@ at the end of this file.
   2026-11-27: a reusable evaluator (`evaluation/inverse_evaluate.py`, METRICS.md 3.8) adds
   the space-time SSIM with ProxNF's data range (the reconstruction's max - min), curve
   RRMSE at fixed tumor core, shell and artery pixels, and the lesion LAC RRMSE; nested is
-  best on every score (last section).
+  best on every score. 2026-11-29: nested with ProxNF's penalty (squared gradient 1e4, the
+  same problem as proximal POUnet) queued for a fair comparison (last section).
 - **Open, to decide with the user:** more spatial compression
   for 3D (Umberto, 2026-10-25: e.g. hash-table size); the NF budget under protocol A;
   POUnet as a later baseline.
@@ -3470,3 +3471,39 @@ Observations (not acted on; causes not tested):
 
 Records: [comparisons/inverse_eval_20261127/](comparisons/inverse_eval_20261127/) (`inverse_eval.json`, `inverse_eval.npz` 3.8 MB,
 `point_curves.png`, `lesion_curves.png`, `per_frame_scores.png`, and the log `run.log`).
+
+### Proximal nested with ProxNF's penalty (2026-11-29): agreed, queued
+
+Asked by the user: the nested model with a penalty, for a fair comparison with ProxNF. The
+proximal POUnet uses ProxNF's squared spatial gradient, not TV (TV was only in the dropped
+direct POUnet). The user chose the same penalty and weight for nested, so both solve the same
+problem J(f) = 1/2 DF + 1e4 R_sq(f) and differ only in the representation:
+- Penalty `squared_gradient`, weight 1e4 (proximal POUnet's, chosen on the window by the
+  discrepancy rule without the truth); everything else as `full_proximal_nested.json` (25 outer
+  x 300 inner steps of 16,384 points, rates 0.01 / 0.001, the same 19-group LSQR warm start
+  fitted for 5,000 steps without penalty, monitor 151 frames, MPS). Config
+  `experiments/inverse/full_proximal_nested_sqgrad.json`; no code change (the proximal inner
+  fit estimates R from the sampled points and their +x / +y neighbours, tested against the
+  image mean).
+- Why not the discrepancy rule for nested: without a penalty nested already ends above 1 on the
+  window (DF 1.024, check C), and a penalty raises DF, so the rule would pick the smallest weight
+  of any grid.
+- Window check (`experiments/inverse/window_proximal_nested_sqgrad.json`, the inputs of check C
+  plus the penalty -> `results/inverse_window_check_20261129_nested_sqgrad1e4/`): a complete run
+  of this path and its DF next to check C's 1.024; not used to choose anything.
+- Timings (`inverse/benchmark.py`, whole-series architecture on the window data, MPS;
+  `comparisons/inverse_nested_sqgrad_20261129/`): inner step 166.6 ms with the penalty
+  (30.0 ms without: two more model evaluations at the neighbours, with backward), render
+  67.2 ms and gradient step 69.1 ms per frame (unchanged). Estimate: the nested run's 1,121 s
+  per outer iteration + 300 x 0.137 s = about 1,160 s; 25 iterations 8.1 h, with warm start
+  and scoring about 8.5 h.
+- Evaluation after the run: metrics.json scores and final DF; the comparison figures and
+  `evaluation/inverse_evaluate.py` on all five proximal runs (POUnet -1..1, POUnet -100..100,
+  nested, single hash grid, nested with the penalty) into
+  `comparisons/inverse_nested_sqgrad_20261129/`. `inverse_figures.STYLE` gives the new run
+  slot 5 (magenta) and the nested label "no penalty"; five runs in this order pass the palette
+  check on adjacent pairs (two nested runs alone, aqua and magenta, would be 6.1 apart for
+  deutan, below the 8 target).
+- Queue (2026-11-29): the whole-series run -> `results/inverse_full_20261129_proximal_nested_sqgrad`,
+  detached (setsid + nohup + `caffeinate -is`), started after the window check only if that
+  check finishes; laptop on AC power with the lid open (the user's task).
