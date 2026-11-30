@@ -1,6 +1,6 @@
 # Motion and Intensity Separation: Current Progress
 
-Last updated: 2026-11-29.
+Last updated: 2026-11-30.
 
 ## Current status (2026-11-18; 2D items from 2026-10-30)
 
@@ -82,7 +82,8 @@ at the end of this file.
   all-frame RRMSE 4.67%, SSIM 0.99986, ROI-mean curve 0.50% (not comparable with the box's
   scores: about 60% of the volume is zero background). Slurm marks its second job FAILED:
   processes waiting at the final gather of the scores hit the 600 s NCCL timeout, as
-  process 0 was writing the complete results.
+  process 0 was writing the complete results. Its truth | NF volume GIF of window frames
+  1250-1400 (2026-11-30) was exported on Vista and drawn locally.
 - **2D inverse problem (started 2026-11-18):** plan agreed with the user (last section):
   caSRT's circular Radon transform on the 248^2 grid, ProxNF's 2D geometry and noise
   (R = 26.3 mm, 5 + 5 views per frame rotating 5 degrees, dr = 0.15 mm, sigma = 4% of
@@ -2792,8 +2793,35 @@ Records (no `model.pt` of 291 MB, checkpoints or `scan.npz`; those stay on Vista
 with both jobs' Slurm logs and GPU samples, and
 [visuals/series_scores.png](results/dce_moby_whole_full_20261119_224k_b16m_r3_s0_64node/visuals/series_scores.png)
 (per-frame scores and the ROI-mean curve, from `metrics.json` alone; drawn on this machine).
-No volume GIF: the whole volume's truth (about 709 GB) is on Vista only. The whole-volume
-checkout on Vista no longer needs to stay at `6b8ecbb`.
+The whole-volume checkout on Vista no longer needs to stay at `6b8ecbb`.
+
+**Truth | NF volume GIF of window frames 1250-1400 (2026-11-30, asked by the user):
+done.** The truth (about 709 GB) and `model.pt` are on Vista, which has no PyVista, so
+`moby_box_gif` gained (`6b98419`) `--export FILE`: the selected frames' truth (from the
+source files, which runs on source files now read by default) and NF prediction in raw
+p0, written to an h5 file without rendering; and `--frames-file FILE`, which draws the GIF
+from that file alone after checking that it names the run (`started_at`, the sha256 of a
+local `model.pt` if present) and that its axes and frames fit the run's extent and window.
+`--frames` may now start at any window frame here (no change panel is measured from the
+first frame); `moby_branch_gifs` keeps its start at frame 0. Test: a clip exported and
+drawn from the file gives the same GIF, frame for frame, as one drawn from the run; the
+file's truth and NF equal the source frames and the prediction exactly. 218 tests pass.
+- Export: job 1170551 (gh-dev, one GPU, code `6b98419`), 2026-11-25 16:51-17:06, 151 frames
+  in 814 s (5.4 s per frame), peak host memory 2.2 GB. File
+  `whole_window_1250_1400_frames.h5`, 9.76 GiB (two 248 x 248 x 200 x 151 float32
+  arrays, lzf), sha256 `348e9e80...59d3`; copied by rsync (byte count equal) to
+  `~/Data/dce-moby/`, and kept in `$SCRATCH/moby_whole_exports/`. Check: the relative L2
+  error and largest absolute error recomputed from the file at frames 1250, 1325, 1387
+  and 1400 equal the saved per-frame scores to six digits.
+- [visuals/window_1250_1400_volume.gif](results/dce_moby_whole_full_20261119_224k_b16m_r3_s0_64node/visuals/window_1250_1400_volume.gif)
+  (8.4 MB, 151 frames, 26.5-34.0 s, three breaths) and its middle-frame still, display
+  0-0.05 raw p0 and the camera of the box GIFs, drawn on this machine in 37 s; the job log
+  is in the same folder. Seen: truth and NF look alike in every frame, and the volume's
+  outline moves with the breathing (the truth panel's change from the first frame rises
+  and falls about every 50 frames). Saved per-frame RRMSE in this window: median 4.52%,
+  3.40-13.6%; the two frames above 10%, 1286 (13.6%) and 1387 (12.3%), are at breath
+  positions 36 and 37 (frame mod 50). At this display range they look like their
+  neighbors: the maximum-intensity render does not show where their error is.
 
 ## 2D CRT inverse problem (2026-11-18): plan agreed, stage 1 (operator, measurements) done
 
