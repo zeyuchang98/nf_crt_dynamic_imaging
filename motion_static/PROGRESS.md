@@ -105,8 +105,10 @@ at the end of this file.
   2026-11-27: a reusable evaluator (`evaluation/inverse_evaluate.py`, METRICS.md 3.8) adds
   the space-time SSIM with ProxNF's data range (the reconstruction's max - min), curve
   RRMSE at fixed tumor core, shell and artery pixels, and the lesion LAC RRMSE; nested is
-  best on every score. 2026-11-29: nested with ProxNF's penalty (squared gradient 1e4, the
-  same problem as proximal POUnet) queued for a fair comparison (last section).
+  best on every score. 2026-11-29/30: nested with ProxNF's penalty (squared gradient 1e4, the
+  same problem as proximal POUnet) scores 46.5% (final DF 1.212, 8.1 h): better than both
+  POUnet runs on every score, by about 1 point of RRMSE, but 9.9 points worse than nested
+  without a penalty; its truth RRMSE rises during training as POUnet's does (last section).
 - **Open, to decide with the user:** more spatial compression
   for 3D (Umberto, 2026-10-25: e.g. hash-table size); the NF budget under protocol A;
   POUnet as a later baseline.
@@ -3472,7 +3474,7 @@ Observations (not acted on; causes not tested):
 Records: [comparisons/inverse_eval_20261127/](comparisons/inverse_eval_20261127/) (`inverse_eval.json`, `inverse_eval.npz` 3.8 MB,
 `point_curves.png`, `lesion_curves.png`, `per_frame_scores.png`, and the log `run.log`).
 
-### Proximal nested with ProxNF's penalty (2026-11-29): agreed, window check done, whole series running
+### Proximal nested with ProxNF's penalty (2026-11-29/30): done, RRMSE 46.5% against 36.6% without
 
 Asked by the user: the nested model with a penalty, for a fair comparison with ProxNF. The
 proximal POUnet uses ProxNF's squared spatial gradient, not TV (TV was only in the dropped
@@ -3515,7 +3517,7 @@ problem J(f) = 1/2 DF + 1e4 R_sq(f) and differ only in the representation:
   67.2 ms and gradient step 69.1 ms per frame (unchanged). Estimate: the nested run's 1,121 s
   per outer iteration + 300 x 0.137 s = about 1,160 s; 25 iterations 8.1 h, with warm start
   and scoring about 8.5 h.
-- Evaluation after the run: metrics.json scores and final DF; the comparison figures and
+- Evaluation after the run (done, below): metrics.json scores and final DF; the comparison figures and
   `evaluation/inverse_evaluate.py` on all five proximal runs (POUnet -1..1, POUnet -100..100,
   nested, single hash grid, nested with the penalty) into
   `comparisons/inverse_nested_sqgrad_20261129/`. `inverse_figures.STYLE` gives the new run
@@ -3525,3 +3527,45 @@ problem J(f) = 1/2 DF + 1e4 R_sq(f) and differ only in the representation:
 - Queue (2026-11-29): the whole-series run -> `results/inverse_full_20261129_proximal_nested_sqgrad`,
   detached (setsid + nohup + `caffeinate -is`), started after the window check only if that
   check finishes; laptop on AC power with the lid open (the user's task).
+- Whole-series run (code a088f97; 16:53 -> 01:25, training 29,306 s = 8.14 h; model.pt not
+  committed). Complete, no errors. The warm start matches the nested run's: on the 151 monitor
+  frames DF 1.2063 against 1.2088 and truth RRMSE 40.30% against 40.32%. Outer iterations took
+  1,139 s on average on AC power (nested without the penalty 1,100 s; estimate 1,160 s);
+  outers 17-20 ran on battery (the charger was unplugged 21:55-23:10) and took 1,213-1,425 s.
+- Scores of the five proximal runs (all 14,401 frames; DF = final all-frame data fidelity;
+  SSIM over (y, x, t) with data range 1 and with ProxNF's range, the reconstruction's
+  max - min; curve RRMSE at the fixed core / shell / artery pixels and the lesion LAC RRMSE of
+  the whole lesion / shell / core, METRICS.md 3.8 and 3.6; activity = fixed-mask activity
+  curve RRMSE from metrics.json; `comparisons/inverse_nested_sqgrad_20261129/eval/`):
+
+  | Run | DF | RRMSE | PSNR | SSIM (range 1) | SSIM (ProxNF range) | Pixels core / shell / artery | Lesion LAC whole / shell / core | Activity |
+  |---|---:|---:|---:|---:|---:|---|---|---:|
+  | POUnet, time -1..1, sq. gradient 1e4 | 1.229 | 49.2% | 41.34 dB | 0.9711 | 0.863 | 4.7 / 19.2 / 55.5% | 11.4 / 19.0 / 8.7% | 2.66% |
+  | POUnet, time -100..100, sq. gradient 1e4 | 1.229 | 47.5% | 41.65 dB | 0.9761 | 0.893 | 8.4 / 19.0 / 55.5% | 11.9 / 18.8 / 11.3% | 2.70% |
+  | nested, no penalty | **1.126** | **36.6%** | **43.92 dB** | **0.9846** | **0.964** | **2.6 / 5.8 / 4.2%** | **5.1 / 7.2 / 2.5%** | **2.38%** |
+  | single hash grid, no penalty | 1.237 | 47.4% | 41.67 dB | 0.9716 | 0.925 | 9.8 / 20.2 / 38.5% | 8.6 / 15.4 / 8.5% | 2.57% |
+  | nested, sq. gradient 1e4 | 1.212 | 46.5% | 41.82 dB | 0.9774 | 0.900 | 3.3 / 14.0 / 49.4% | 10.3 / 16.9 / 7.4% | 2.41% |
+
+  The four earlier runs score exactly as in `comparisons/inverse_eval_20261127/`, and the
+  renders of the figures match every run's saved per-frame RRMSE (largest difference 8.4e-6).
+- Observations (facts of these runs):
+  - The penalty costs nested 9.9 points of RRMSE (36.6% -> 46.5%), 2.1 dB of PSNR and every
+    other score. On the monitor frames the truth RRMSE rises at every outer iteration, from the
+    warm start's 40.3% (its lowest) to 46.6%, while R falls 6.2 times (3.09e-5 -> 4.96e-6) and
+    DF stays at 1.17-1.21 (1.175 after outer 1, 1.208 at the end). Without the penalty DF falls
+    to 1.111 and the RRMSE to 36.5% on the same frames. Proximal POUnet with this weight shows
+    the same rise (40.4% -> 47.1%).
+  - With the same objective as proximal POUnet, nested with the penalty is better than both
+    POUnet runs on every score in the table, by small margins on the image scores (RRMSE 46.5%
+    against 47.5% and 49.2%, PSNR +0.18 dB, SSIM range 1 +0.0013) and larger ones at the core and
+    shell pixels (3.3% / 14.0% against 4.7-8.4% / 19.0-19.2%). At the artery pixel all three
+    penalized runs are 49-56% (the small artery is smoothed away; nested without the penalty
+    4.2%). The single hash grid without a penalty beats it on the artery pixel, the whole-lesion
+    and shell LACs and the ProxNF-range SSIM, and loses on the other scores.
+  - The same objective, evaluated on the 151 monitor frames at the end, is lower for POUnet
+    than for nested (0.6455 and 0.6469 against 0.6538: the same DF, 1.209 / 1.213 against
+    1.208, and R 4.1e-6 against 5.0e-6), while nested's truth RRMSE is lower. The objective with
+    this weight does not rank the reconstructions by their truth error.
+  - Not tested: whether a smaller weight would help nested (the discrepancy rule cannot choose
+    one, see above; a weight chosen with the truth would break the protocol). No setting was
+    changed after the result.
