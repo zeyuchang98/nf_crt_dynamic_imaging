@@ -23,17 +23,18 @@ import torch
 from motion_static.run import build_model
 from motion_static.phantoms.moby import pixel_centers
 
-# Fixed entity colours (categorical slots 1-5; pass in the plotted order time1, proximal_pou,
-# proximal_nested, proximal_hash, proximal_nested_sqgrad); text stays in neutral ink. The direct
-# runs left the comparison (direct POUnet dropped, direct nested never finished), so their slots
-# are reused.
+# Fixed entity colours (categorical slots 1-6; pass in the plotted order time1, proximal_pou,
+# proximal_nested, proximal_hash, proximal_nested_sqgrad, time1_nopenalty, which passes the
+# palette check on adjacent pairs); text stays in neutral ink. The direct runs left the
+# comparison (direct POUnet dropped, direct nested never finished), so their slots are reused.
 STYLE = {"direct_pou": ("Direct POUnet (TV 3)", "#2a78d6"),
          "proximal_pou": ("Proximal POUnet, time −100..100", "#eb6834"),
          "proximal_nested": ("Proximal nested, no penalty", "#1baf7a"),
          "direct_nested": ("Direct nested", "#eda100"),
          "proximal_pou_time1": ("Proximal POUnet, time −1..1", "#2a78d6"),
          "proximal_hash": ("Proximal single hash grid", "#eda100"),
-         "proximal_nested_sqgrad": ("Proximal nested, squared gradient 1e4", "#e87ba4")}
+         "proximal_nested_sqgrad": ("Proximal nested, squared gradient 1e4", "#e87ba4"),
+         "proximal_pou_time1_nopenalty": ("Proximal POUnet, time −1..1, no penalty", "#008300")}
 INK, MUTED, GRID = "#0b0b0b", "#52514e", "#e4e3df"
 TIMES = (-18.0, 18.35, 46.0, 300.0, 600.0)  # pre-contrast, wash-in, activity peak, mid, late (s)
 TIME_LABELS = ("pre-contrast", "wash-in", "activity peak", "mid", "late")
