@@ -1,0 +1,7 @@
+proximal_pou_time1 per-frame RRMSE [47.59 46.26 49.23 50.82 53.37] saved [47.59 46.26 49.23 50.82 53.37] max diff 9.408021142132128e-07
+proximal_pou per-frame RRMSE [47.62 46.27 48.84 47.75 50.99] saved [47.62 46.27 48.84 47.75 50.99] max diff 8.360272363838739e-06
+proximal_nested per-frame RRMSE [32.63 36.27 40.95 35.92 38.52] saved [32.63 36.27 40.95 35.92 38.52] max diff 6.579429373543277e-08
+proximal_hash per-frame RRMSE [38.71 41.86 49.56 50.77 50.44] saved [38.71 41.86 49.56 50.77 50.44] max diff 3.766945722016857e-08
+proximal_nested_sqgrad per-frame RRMSE [45.28 44.95 47.36 47.46 50.43] saved [45.28 44.95 47.36 47.46 50.43] max diff 4.9980282912365226e-08
+proximal_pou_time1_nopenalty per-frame RRMSE [35.21 37.03 44.09 40.92 45.75] saved [35.21 37.03 44.09 40.92 45.75] max diff 2.8655518280462644e-07
+wrote motion_static/comparisons/inverse_pou_nopenalty_20261130/comparison_frames.png motion_static/comparisons/inverse_pou_nopenalty_20261130/comparison_curves.png

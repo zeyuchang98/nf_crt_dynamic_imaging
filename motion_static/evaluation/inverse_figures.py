@@ -11,6 +11,7 @@ import csv
 import json
 import re
 import sys
+import textwrap
 from pathlib import Path
 
 import h5py
@@ -125,8 +126,9 @@ def main(prefix, runs):
             ax.set_xticks([]), ax.set_yticks([])
             for spine in ax.spines.values():
                 spine.set_visible(False)
-        ax_row[0].set_ylabel(labels[row], fontsize=7.5, color=INK, rotation=90, labelpad=4, wrap=True)
-    fig.subplots_adjust(left=0.07, right=0.88, top=0.95, bottom=0.02, wspace=0.04, hspace=0.06)
+        # Wrapped by hand: a rotated label longer than its row runs into the next row's label.
+        ax_row[0].set_ylabel(textwrap.fill(labels[row], 26), fontsize=7.5, color=INK, rotation=90, labelpad=4)
+    fig.subplots_adjust(left=0.08, right=0.88, top=0.95, bottom=0.02, wspace=0.04, hspace=0.06)
     image_bar = fig.add_axes([0.9, 0.55, 0.015, 0.38])
     fig.colorbar(shown, cax=image_bar).set_label("normalized intensity", fontsize=8, color=MUTED)
     error_bar = fig.add_axes([0.9, 0.05, 0.015, 0.38])
@@ -184,8 +186,10 @@ def main(prefix, runs):
     bottom.set_ylabel("truth RRMSE (%)\n(151 monitor frames)", fontsize=8, color=MUTED)
     bottom.set_title("Monitor during training", fontsize=9, color=INK, loc="left")
     handles, names = middle.get_legend_handles_labels()
-    fig.subplots_adjust(top=0.93)
-    fig.legend(handles, names, loc="upper center", bbox_to_anchor=(0.5, 0.985), ncol=len(names), fontsize=8,
+    # At most four entries per row, so six or more runs wrap instead of widening the figure.
+    rows = -(-len(names) // 4)
+    fig.subplots_adjust(top=0.95 - 0.02 * rows)
+    fig.legend(handles, names, loc="upper center", bbox_to_anchor=(0.5, 0.985), ncol=min(len(names), 4), fontsize=8,
                frameon=False)
     fig.savefig(f"{prefix}_curves.png", dpi=150, bbox_inches="tight")
     plt.close(fig)

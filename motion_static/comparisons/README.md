@@ -34,6 +34,7 @@ conclusions stay in [PROGRESS.md](../PROGRESS.md), which links here.
 | [inverse_full_20261125](inverse_full_20261125/) | 2026-11-26 | whole series: four proximal runs (POUnet with two time scales, nested, single hash grid) | frames, per-frame curves |
 | [inverse_eval_20261127](inverse_eval_20261127/) | 2026-11-27 | the same four runs: RRMSE, two SSIM ranges, single-pixel curves, lesion LAC | JSON, NPZ, curves |
 | [inverse_nested_sqgrad_20261129](inverse_nested_sqgrad_20261129/) | 2026-11-30 | the four runs and proximal nested with ProxNF's squared-gradient penalty (1e4); timings of that architecture | frames, per-frame curves, evaluation JSON and curves, timings JSON |
+| [inverse_pou_nopenalty_20261130](inverse_pou_nopenalty_20261130/) | 2026-11-30 | the five runs and proximal POUnet without a penalty (representation x penalty) | frames, per-frame curves, evaluation JSON and curves |
 
 The rank selection of the 2026-10-14 baseline comparison,
 [results/baselines_20261014_8k_selection.json](../results/baselines_20261014_8k_selection.json),

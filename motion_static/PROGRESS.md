@@ -108,10 +108,11 @@ at the end of this file.
   RRMSE at fixed tumor core, shell and artery pixels, and the lesion LAC RRMSE; nested is
   best on every score. 2026-11-29/30: nested with ProxNF's penalty (squared gradient 1e4, the
   same problem as proximal POUnet) scores 46.5% (final DF 1.212, 8.1 h): better than both
-  POUnet runs on every score, by about 1 point of RRMSE, but 9.9 points worse than nested
+  POUnet runs on every score, by about 1 point of RRMSE, but 10.0 points worse than nested
   without a penalty; its truth RRMSE rises during training as POUnet's does. 2026-11-30:
-  proximal POUnet without a penalty (time -1..1) queued to complete the representation x
-  penalty comparison (last section).
+  proximal POUnet without a penalty (time -1..1) scores 41.3% (final DF 1.133, 0.84 h), so of
+  the 12.7-point gap from the ProxNF baseline to nested, dropping the penalty gives 8.0 points
+  and the representation 4.7 (last section).
 - **Open, to decide with the user:** more spatial compression
   for 3D (Umberto, 2026-10-25: e.g. hash-table size); the NF budget under protocol A;
   POUnet as a later baseline.
@@ -3579,7 +3580,7 @@ problem J(f) = 1/2 DF + 1e4 R_sq(f) and differ only in the representation:
   The four earlier runs score exactly as in `comparisons/inverse_eval_20261127/`, and the
   renders of the figures match every run's saved per-frame RRMSE (largest difference 8.4e-6).
 - Observations (facts of these runs):
-  - The penalty costs nested 9.9 points of RRMSE (36.6% -> 46.5%), 2.1 dB of PSNR and every
+  - The penalty costs nested 10.0 points of RRMSE (36.6% -> 46.5%), 2.1 dB of PSNR and every
     other score. On the monitor frames the truth RRMSE rises at every outer iteration, from the
     warm start's 40.3% (its lowest) to 46.6%, while R falls 6.2 times (3.09e-5 -> 4.96e-6) and
     DF stays at 1.17-1.21 (1.175 after outer 1, 1.208 at the end). Without the penalty DF falls
@@ -3600,7 +3601,7 @@ problem J(f) = 1/2 DF + 1e4 R_sq(f) and differ only in the representation:
     one, see above; a weight chosen with the truth would break the protocol). No setting was
     changed after the result.
 
-### Proximal POUnet without a penalty (2026-11-30): agreed, window check done, whole series running
+### Proximal POUnet without a penalty (2026-11-30): done, RRMSE 41.3% against 49.2% with it
 
 Asked by the user after the nested result: is POUnet without R worth comparing? Three of the
 four representation x penalty cells were done (POUnet with squared gradient 1e4: 47.5% /
@@ -3642,3 +3643,45 @@ by the user ("跑，先做 window 检查").
 - Queue (2026-11-30): the whole-series run -> `results/inverse_full_20261130_proximal_pou_time1_nopenalty`
   (code 3f8725c), detached, started 10:31 after the window check; then the six-run figures and
   `inverse_evaluate.py` into a new comparison folder.
+- Whole-series run (code 3f8725c; training 3,017 s = 0.84 h, 24.1 s per outer iteration against
+  26.8 s with the penalty; CG 9-13 iterations against 13-50; model.pt not committed). Complete,
+  no errors. On the 151 monitor frames DF drifts down, 1.164 -> 1.114 (rising at 55 of 125 outer steps), and stays above
+  1 (final all-frame DF 1.133); the truth RRMSE falls from 40.4% to its lowest, 39.96% at outer
+  34, then rises slowly to 41.15%.
+- Scores of the four representation x penalty cells (same columns as the table in the
+  previous section, which also has the other two runs;
+  `comparisons/inverse_pou_nopenalty_20261130/eval/`):
+
+  | Run | DF | RRMSE | PSNR | SSIM (range 1) | SSIM (ProxNF range) | Pixels core / shell / artery | Lesion LAC whole / shell / core | Activity |
+  |---|---:|---:|---:|---:|---:|---|---|---:|
+  | POUnet, time -1..1, sq. gradient 1e4 | 1.229 | 49.2% | 41.34 dB | 0.9711 | 0.863 | 4.7 / 19.2 / 55.5% | 11.4 / 19.0 / 8.7% | 2.66% |
+  | POUnet, time -1..1, no penalty | 1.133 | 41.3% | 42.87 dB | 0.9750 | 0.949 | 6.0 / 9.2 / 6.3% | 5.14 / **7.07** / 3.7% | **2.35%** |
+  | nested, sq. gradient 1e4 | 1.212 | 46.5% | 41.82 dB | 0.9774 | 0.900 | 3.3 / 14.0 / 49.4% | 10.3 / 16.9 / 7.4% | 2.41% |
+  | nested, no penalty | **1.126** | **36.6%** | **43.92 dB** | **0.9846** | **0.964** | **2.6 / 5.8 / 4.2%** | **5.05** / 7.23 / **2.5%** | 2.38% |
+
+  The five earlier runs score exactly as in `comparisons/inverse_nested_sqgrad_20261129/eval/`,
+  and the figures' renders match every run's saved per-frame RRMSE (largest difference 8.4e-6).
+- Observations (facts of these runs):
+  - The 12.7-point RRMSE gap between the ProxNF baseline (49.2%) and nested without a penalty
+    (36.6%) splits into 8.0 points from dropping the penalty (POUnet 49.2% -> 41.3%) and 4.7
+    points from the representation (POUnet 41.3% -> nested 36.6%, both without). With the
+    penalty the representation is worth 2.7 points (49.2% -> 46.5%). The penalty costs POUnet
+    8.0 points and nested 10.0.
+  - Without a penalty nested is better than POUnet on every score except the lesion-shell LAC
+    (7.23% against 7.07%) and the activity curve (2.38% against 2.35%), both close.
+  - Without a penalty POUnet's DF stays above 1 on the whole series, unlike on the window
+    (0.554), as the data-to-parameter ratio suggested.
+  - The SSIM with data range 1 ranks POUnet without a penalty (0.9750) below nested with the
+    penalty (0.9774) and POUnet -100..100 with it (0.9761), although its RRMSE is 5-6 points
+    lower; ProxNF's range ranks it second of six (0.949).
+  - The time edges are worse without the penalty: per-frame RRMSE 48.6% over the last
+    revolution (72 frames) against 42.3% over the 1,368 frames before, 54.6-56.4% over the last 10
+    frames, and 47.5% over the first revolution against 42.7% over the next 1,368 frames (with
+    the penalty 50.4% / 50.2% and 52.0% / 50.8%; nested without 37.3% / 36.7% and 38.4% / 38.1%).
+    Psi's partitions at the ends of -1..1 are a possible cause; not tested.
+  - Not tested: weights between 0 and 1e4 for either model. No setting was changed after the
+    result.
+- `inverse_figures.py` layout for six runs (presentation only, numbers unchanged): the legend
+  wraps at four entries per row and the frame figure's row labels are wrapped by hand (long
+  labels ran into the next row's; the five-run frame figure in
+  `comparisons/inverse_nested_sqgrad_20261129/` has this overlap and was left as committed).
