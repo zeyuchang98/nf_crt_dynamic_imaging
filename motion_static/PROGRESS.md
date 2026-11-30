@@ -108,7 +108,9 @@ at the end of this file.
   best on every score. 2026-11-29/30: nested with ProxNF's penalty (squared gradient 1e4, the
   same problem as proximal POUnet) scores 46.5% (final DF 1.212, 8.1 h): better than both
   POUnet runs on every score, by about 1 point of RRMSE, but 9.9 points worse than nested
-  without a penalty; its truth RRMSE rises during training as POUnet's does (last section).
+  without a penalty; its truth RRMSE rises during training as POUnet's does. 2026-11-30:
+  proximal POUnet without a penalty (time -1..1) queued to complete the representation x
+  penalty comparison (last section).
 - **Open, to decide with the user:** more spatial compression
   for 3D (Umberto, 2026-10-25: e.g. hash-table size); the NF budget under protocol A;
   POUnet as a later baseline.
@@ -3569,3 +3571,46 @@ problem J(f) = 1/2 DF + 1e4 R_sq(f) and differ only in the representation:
   - Not tested: whether a smaller weight would help nested (the discrepancy rule cannot choose
     one, see above; a weight chosen with the truth would break the protocol). No setting was
     changed after the result.
+
+### Proximal POUnet without a penalty (2026-11-30): agreed, window check done, whole series running
+
+Asked by the user after the nested result: is POUnet without R worth comparing? Three of the
+four representation x penalty cells were done (POUnet with squared gradient 1e4: 47.5% /
+49.2%; nested with it: 46.5%; nested without: 36.6%). The missing cell separates the two
+effects in nested's 10-point gain from dropping the penalty: the penalty itself, or the
+representation. An ablation outside ProxNF's protocol (ProxNF always uses the penalty); weight
+0 is not chosen by the discrepancy rule, the same footing as nested without a penalty. Agreed
+by the user ("跑，先做 window 检查").
+- Settings: `experiments/inverse/full_proximal_pou_time1_nopenalty.json` = the ProxNF baseline
+  `full_proximal_pou_time1.json` (125 outer x (CG + 100 psi steps), 20 partitions, time
+  -1..1, the same warm start) with `"regularizer": {"type": "none", "weight": 0}`. No code
+  change: with weight 0 the CG step solves C G = Z^T Psi, the per-pixel least-squares
+  projection onto psi.
+- Window check (`experiments/inverse/window_proximal_pou_nopenalty.json`, check B's inputs
+  without the penalty -> `results/inverse_window_check_20261130_pou_nopenalty/`): a path check
+  next to check B's weight grid, not used to choose anything. Done (code e401212, 343 s; B
+  495 s; model.pt not committed):
+
+  | Window check | DF warm start -> final | Truth RRMSE warm start -> final (lowest) | PSNR | SSIM | Activity-curve RRMSE |
+  |---|---|---|---:|---:|---:|
+  | B, w = 200 | 1.051 -> 0.635 | 48.6% -> 54.2% (48.0%) | 38.60 dB | 0.903 | 0.95% |
+  | B, w = 1e3 | 1.051 -> 0.815 | 48.6% -> 46.5% (46.1%) | 39.94 dB | 0.944 | 1.24% |
+  | B, w = 3e3 | 1.051 -> 0.971 | 48.6% -> 46.1% (45.4%) | 40.01 dB | 0.956 | 1.48% |
+  | B, w = 1e4 (chosen) | 1.051 -> 1.132 | 48.6% -> 49.5% (46.1%) | 39.39 dB | 0.952 | 1.66% |
+  | no penalty | 1.051 -> 0.554 | 48.6% -> 63.8% (48.3%) | 37.18 dB | 0.856 | 0.82% |
+
+  The warm start is identical to B's (DF 1.0513, truth RRMSE 48.6%). Without the penalty POUnet
+  fits the noise on the window: DF falls below 1 after outer 1 (0.985) and keeps falling to
+  0.554, and the truth RRMSE rises from 48.3% (outer 3) to 63.8%, continuing the trend of B's
+  smallest weight. CG takes 9 iterations at every outer step (B at 1e4: 12-16).
+- Not predicted by the window: there POUnet has more unknowns than data (615,040 coefficients
+  for 530,010 measurements), on the whole series about 38 times fewer (1,312,140 parameters
+  for 50,547,510 measurements), and proximal POUnet with 1e4 ends at DF 1.229 there.
+- Figures: six runs; `inverse_figures.STYLE` gives this run categorical slot 6 (green
+  #008300). In the plotted order the palette passes the check on adjacent pairs (worst CVD
+  Delta E 9.1, protan; normal 19.6); on all pairs it fails (green and orange 3.2 for protan;
+  magenta and orange 12.9 for normal vision, already so with five runs), so the legend and the
+  end labels carry identity.
+- Queue (2026-11-30): the whole-series run -> `results/inverse_full_20261130_proximal_pou_time1_nopenalty`
+  (code 3f8725c), detached, started 10:31 after the window check; then the six-run figures and
+  `inverse_evaluate.py` into a new comparison folder.
