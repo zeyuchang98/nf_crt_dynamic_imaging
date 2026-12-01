@@ -1,6 +1,6 @@
 # Motion and Intensity Separation: Current Progress
 
-Last updated: 2026-11-30.
+Last updated: 2026-12-01.
 
 ## Current status (2026-11-18; 2D items from 2026-10-30)
 
@@ -2823,6 +2823,25 @@ file's truth and NF equal the source frames and the prediction exactly. 218 test
   3.40-13.6%; the two frames above 10%, 1286 (13.6%) and 1387 (12.3%), are at breath
   positions 36 and 37 (frame mod 50). At this display range they look like their
   neighbors: the maximum-intensity render does not show where their error is.
+- Lesion view (2026-12-01; the user could not find the mouse or the lesion in the GIF).
+  The volume is only the trunk segment of the generator's field of view (37.2 x 37.2 x
+  30 mm; each source phase file holds this whole volume, and the 200 files split time,
+  not space). The lesion (phase-0 indicators: source voxels x 108-142, y 175-210, z
+  80-114, about 5 mm, near the body's +y edge) is clear as a ring in slices, but in the
+  default view vessels in front of and behind it saturate the projection, and early in
+  the wash-in its shell (0.027 mean, 0.041 max at frame 1400) is about as bright as other
+  tissue (99th percentile of body voxels 0.029 at frame 1325). Scan (scratch, frame 1400,
+  phase-0 lesion mask, half resolution, directions every 15 degrees): the lesion is the
+  brightest voxel on 91% of the rays through it looking along y, 84-87% at 45-60 degrees
+  from z toward -y. `moby_box_gif --view POLAR AZIMUTH` (`8e2b581`; default camera
+  unchanged; test: a bar along x is a dot seen along x and a line seen along y) and
+  [visuals/window_1250_1400_lesion_view_volume.gif](results/dce_moby_whole_full_20261119_224k_b16m_r3_s0_64node/visuals/window_1250_1400_lesion_view_volume.gif)
+  (`--view 45 255`, 8.3 MB, same frames file and display). Seen: the lesion is a round
+  blob below the bright organ in every frame, brightening over the clip in the truth;
+  the NF's lesion is grainy in every frame, most at frame 1387. At frame 1400 (phase-0
+  mask; other frames not checked) the NF's relative L2 error is 22.6% in the lesion
+  shell and 31.4% in its core against 3.0% in the rest of the body, and its largest
+  values there are 0.069 and 0.047 against the truth's 0.041 and 0.018.
 
 ## 2D CRT inverse problem (2026-11-18): plan agreed, stage 1 (operator, measurements) done
 
