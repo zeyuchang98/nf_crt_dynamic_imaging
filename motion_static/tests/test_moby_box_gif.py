@@ -33,6 +33,28 @@ class BoxGifTests(unittest.TestCase):
         self.assertFalse(np.array_equal(first, second))
         np.testing.assert_array_equal(second, expected)
 
+    def test_view_looks_along_the_requested_direction(self):
+        from motion_static.evaluation.moby_box_gif import VolumePanels, view_direction
+        np.testing.assert_allclose(view_direction(0, 0), [0, 0, 1], atol=1e-12)
+        np.testing.assert_allclose(view_direction(90, 0), [1, 0, 0], atol=1e-12)
+        np.testing.assert_allclose(view_direction(90, 90), [0, 1, 0], atol=1e-12)
+        # A bright bar along x: a dot seen along x, a long line seen along y.
+        axes = (np.arange(24) * 0.15, np.arange(24) * 0.15, np.arange(24) * 0.15)
+        bar = np.zeros((24, 24, 24))  # (y, x, z)
+        bar[11:13, 2:22, 11:13] = 0.05
+        bright = {}
+        for name, view in (("along x", (90, 0)), ("along y", (90, 90))):
+            panels = VolumePanels(axes, bar.shape, 0.05, 120, view=view)
+            image = panels.render(bar, bar)[:, :120].max(axis=-1)
+            again = panels.render(bar, bar)[:, :120].max(axis=-1)
+            panels.close()
+            np.testing.assert_array_equal(image, again)
+            bright[name] = int((image > 128).sum())
+        self.assertGreater(bright["along y"], 4 * bright["along x"])
+        default = VolumePanels(axes, bar.shape, 0.05, 120)
+        self.assertFalse(np.array_equal(default.render(bar, bar)[:, :120].max(axis=-1), image))
+        default.close()
+
     def test_gif_has_one_frame_per_selected_window_frame(self):
         from motion_static.evaluation import moby_box_gif
         with tempfile.TemporaryDirectory() as folder:
@@ -162,6 +184,18 @@ class BoxGifTests(unittest.TestCase):
             self.assertEqual(records["stored"]["window_frames"], [5, 10, 15, 20])
             self.assertEqual(records["stored"]["times"], records["direct"]["times"])
             self.assertEqual(records["stored"]["frames_file"], "frames.h5")
+
+            # Another camera: the same frames, a different picture, the view recorded.
+            moby_box_gif.main([str(run), "--frames-file", str(root / "frames.h5"), "--size", "96",
+                               "--name", "side", "--view", "90", "90"])
+            with Image.open(run / "visuals" / "side_volume.gif") as gif:
+                side = [np.asarray(frame.convert("RGB")) for frame in ImageSequence.Iterator(gif)]
+            self.assertEqual(len(side), 4)
+            self.assertFalse(np.array_equal(side[0], gifs["stored"][0]))
+            camera = json.loads((run / "visuals" / "side_volume_gif.json").read_text())["camera"]
+            self.assertEqual((camera["polar_degrees"], camera["azimuth_degrees"]), (90, 90))
+            np.testing.assert_allclose(camera["direction_xyz"], [0, 1, 0], atol=1e-6)
+            self.assertEqual(records["stored"]["camera"], moby_box_gif.CAMERA)
 
             # The file belongs to its run only, and carries its own frames.
             other = root / "results" / "other"

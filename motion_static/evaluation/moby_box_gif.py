@@ -19,6 +19,12 @@ Vista, which has no PyVista), `--export FILE` writes the selected frames' truth 
 (raw p0, (y, x, z, frame) float32) to an h5 file instead of a GIF, and `--frames-file FILE`
 draws the GIF from such a file, without the model or the data.
 
+`--view POLAR AZIMUTH` replaces the default oblique camera by one looking at the volume
+centre from the direction (sin p cos a, sin p sin a, cos p) in (x, y, z), p = POLAR from
++z and a = AZIMUTH from +x toward +y, in degrees. A maximum-intensity render is the same
+from opposite directions, so it only matters which rays pass through what: e.g. 45 255
+shows the whole-volume run's lesion, which the default view hides behind vessels.
+
 python -m motion_static.evaluation.moby_box_gif motion_static/results/RUN
 """
 import argparse
@@ -52,10 +58,19 @@ def image_grid(pv, volume, axes):
     return grid
 
 
-class VolumePanels:
-    """Two side-by-side maximum-intensity renders whose volumes are replaced frame by frame."""
+def view_direction(polar, azimuth):
+    """Unit (x, y, z) vector from the volume centre to the camera; angles in degrees."""
+    p, a = np.radians(polar), np.radians(azimuth)
+    return np.array([np.sin(p) * np.cos(a), np.sin(p) * np.sin(a), np.cos(p)])
 
-    def __init__(self, axes, shape, display_max, size):
+
+class VolumePanels:
+    """Two side-by-side maximum-intensity renders whose volumes are replaced frame by frame.
+
+    view: None for the default CAMERA, or (polar, azimuth) in degrees (see view_direction).
+    """
+
+    def __init__(self, axes, shape, display_max, size, view=None):
         import pyvista as pv
         self.axes = axes
         self.plotter = pv.Plotter(shape=(1, 2), off_screen=True, window_size=(2 * size, size), border=False)
@@ -67,9 +82,19 @@ class VolumePanels:
                                             cmap="gray", clim=(0, display_max), opacity="linear",
                                             blending="maximum", show_scalar_bar=False)
             self.plotter.add_bounding_box(color="gray")
-            self.plotter.camera_position = CAMERA["position"]
-            self.plotter.camera.azimuth = CAMERA["azimuth"]
-            self.plotter.camera.elevation = CAMERA["elevation"]
+            if view is None:
+                self.plotter.camera_position = CAMERA["position"]
+                self.plotter.camera.azimuth = CAMERA["azimuth"]
+                self.plotter.camera.elevation = CAMERA["elevation"]
+            else:
+                direction = view_direction(*view)
+                centre = np.array([(a[0] + a[-1]) / 2 for a in axes])
+                camera = self.plotter.camera
+                camera.focal_point = centre
+                camera.position = centre + direction
+                # z stays upward on screen unless the camera looks along z.
+                camera.up = (0, 0, 1) if abs(direction[2]) < 0.9 else (0, 1, 0)
+                self.plotter.reset_camera()  # keeps the direction, fits the volume in view
             # add_volume renders its own copy of the grid; later frames update that copy.
             self.grids.append(actor.mapper.dataset)
 
@@ -256,6 +281,9 @@ def main(argv=None):
                         help="write the selected frames' truth and NF to this h5 file instead of a GIF")
     parser.add_argument("--frames-file", type=Path, metavar="FILE",
                         help="draw the GIF from a file written by --export, with its frames")
+    parser.add_argument("--view", type=float, nargs=2, metavar=("POLAR", "AZIMUTH"),
+                        help="camera direction in degrees: polar from +z, azimuth from +x toward +y "
+                             "(default: the fixed oblique view)")
     args = parser.parse_args(argv)
 
     config = json.loads((args.run / "config.json").read_text())
@@ -324,7 +352,7 @@ def main(argv=None):
     out = args.run / "visuals"
     out.mkdir(exist_ok=True)
     spatial = (len(axes[1]), len(axes[0]), len(axes[2]))
-    panels = VolumePanels(axes, spatial, args.display_max, args.size)
+    panels = VolumePanels(axes, spatial, args.display_max, args.size, view=args.view)
     frames = []
     for k, t, (truth, nf) in zip(picks, times, pairs):
         rgb = panels.render(truth, nf)
@@ -338,7 +366,10 @@ def main(argv=None):
     summary = dict(run=args.run.name, code_commit=git_commit(), file=path.name, frames=len(picks),
                    duration_ms=FRAME_DURATION_MS, panels=["truth", "NF"],
                    rendering="maximum-intensity volume render, gray, linear opacity, one fixed camera",
-                   camera=CAMERA, units="raw p0 (normalized values times intensity_scale_value)",
+                   camera=CAMERA if args.view is None else dict(
+                       polar_degrees=args.view[0], azimuth_degrees=args.view[1],
+                       direction_xyz=view_direction(*args.view).round(6).tolist()),
+                   units="raw p0 (normalized values times intensity_scale_value)",
                    intensity_scale_value=scale, display_range=[0, args.display_max],
                    frame_ranges=args.frames or ("as in --frames-file" if args.frames_file else "all window frames"),
                    window_frames=[int(k) for k in picks], times=[float(t) for t in times], **data_record,

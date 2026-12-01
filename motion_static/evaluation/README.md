@@ -135,7 +135,10 @@ source files. Its `--frames` may start at any window frame (a clip). Where the d
 the renderer are on different machines (the whole volume on Vista, without PyVista),
 `--export FILE` writes the selected frames' truth and NF in raw p0 to an h5 file, with no
 rendering. `--frames-file FILE` then draws the same GIF from that file alone. The file must
-name the run, and its axes and frames must fit the run's extent and window.
+name the run, and its axes and frames must fit the run's extent and window. `--view POLAR
+AZIMUTH` (degrees; polar from +z, azimuth from +x toward +y) replaces the default oblique
+camera; `45 255` shows the whole-volume run's lesion, which the default view hides
+behind vessels.
 `series_score_plots` plots a run's saved per-frame RRMSE and SSIM and its ROI-mean curve
 (the `activity_curve` of `metrics.json`, not the lesion curve) over time, from
 `metrics.json` alone.
