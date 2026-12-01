@@ -343,6 +343,24 @@ $$
   ProxNF itself scores only the lesion LAC (relative L2), with a binary per-frame lesion
   mask; single-pixel curves are not part of its evaluation.
 
+### 3.9 2D inverse runs: curve RRMSE over a time window
+
+Agreed with the user on 2026-12-01 as an additional score next to the whole-series curve
+RRMSE of Section 3.8 (single pixels) and 3.6 (lesion LACs), which stay the recorded scores;
+implemented in [evaluation/inverse_window_curves.py](evaluation/inverse_window_curves.py)
+from a saved `inverse_evaluate` output (no new rendering). With $W$ the frames whose time
+lies in $[t_0, t_1]$,
+
+$$
+\operatorname{RRMSE}_c^{W}=\frac{\bigl(\sum_{k\in W}(\hat c_k-c_k)^2\bigr)^{1/2}}{\bigl(\sum_{k\in W}c_k^2\bigr)^{1/2}},
+$$
+
+the same curves $c$ as the whole-series score (fixed pixels; partial-volume weighted lesion
+means). The window chosen by the user is $[-36, 150]$ s on the z = 100 series: the
+pre-injection baseline from the series start, the wash-in, and the lesion peaks (97-103 s
+in the truth) with the start of the washout; 3,721 frames. The script checks that the same
+code over all frames reproduces the saved whole-series scores.
+
 ## 4. Existing evaluation conventions to preserve
 
 - **Temporal domain:** midpoint experiments separately evaluate training-grid
@@ -428,6 +446,7 @@ version, not adoption of the proposed standardized metric protocol.
 | Fixed-point and region-mean temporal curve errors | [metrics.py](evaluation/metrics.py): `evaluate_sequence()` | `point_curves`, `activity_curve`, including curve `rrmse` |
 | DCE-MOBY lesion activity curves and LAC RRMSE (Section 3.6) | [moby_lesion_curves.py](evaluation/moby_lesion_curves.py): `curves_for()`, `scores()` | Separate output folder: `lesion_curves.json` (`scores`, `ss_check`), `lesion_curves.npz`, `lesion_curves.png` |
 | 2D inverse runs: SSIM with both ranges, single-pixel curves, lesion LAC (Section 3.8) | [inverse_evaluate.py](evaluation/inverse_evaluate.py): `region_points()`, `render_frames()`, `evaluate_reconstruction()`, `lesion_curves()` | Separate output folder: `inverse_eval.json` (`points`, `runs.RUN.{rrmse, psnr_db, ssim, ssim_proxnf_convention, reconstruction_range, mean_per_frame_ssim, roi, point_curve_rrmse, lesion_lac_rrmse, check_against_saved_metrics}`), `inverse_eval.npz`, `point_curves.png`, `lesion_curves.png`, `per_frame_scores.png` |
+| 2D inverse runs: curve RRMSE over a time window (Section 3.9) | [inverse_window_curves.py](evaluation/inverse_window_curves.py): `window_scores()` | Next to the evaluation it reads: `PREFIX_scores.json` (`window_s`, `frames`, `whole_series`, `window`, `whole_series_check_max_difference`), `PREFIX_point_curves.png`, `PREFIX_lesion_curves.png` |
 | DCE-MOBY reference intensity at reference-configuration frames (Section 3.7) | [moby_reference_intensity.py](evaluation/moby_reference_intensity.py): `configuration_deviation()`, `reference_frames()`, `reference_intensity_scores()` | Separate output folder: `reference_intensity.json` (`qualifying_phases`, `frames`, `scores.RUN.{full_grid,roi}`; `rrmse`, `psnr_db`, `ssim_mean_of_frames`, per-frame lists) |
 
 `motion_scores()` uses one scalar pixel spacing and is currently used on isotropic

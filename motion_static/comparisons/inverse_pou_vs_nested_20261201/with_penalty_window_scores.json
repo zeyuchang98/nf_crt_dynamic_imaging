@@ -1,0 +1,75 @@
+{
+  "definition": "window curve RRMSE = ||c - c_truth||_2 / ||c_truth||_2 over the frames with start <= t <= end (METRICS.md 3.9); whole-series values from inverse_eval.json",
+  "window_s": [
+    -36.0,
+    150.0
+  ],
+  "frames": 3721,
+  "evaluation": "motion_static/comparisons/inverse_pou_vs_nested_20261201/with_penalty_eval",
+  "labels": {
+    "inverse_full_20261125_proximal_pou_time1": "POUnet, squared gradient 1e4",
+    "inverse_full_20261129_proximal_nested_sqgrad": "Nested, squared gradient 1e4"
+  },
+  "whole_series": {
+    "point": {
+      "core": {
+        "inverse_full_20261125_proximal_pou_time1": 0.047045209453002654,
+        "inverse_full_20261129_proximal_nested_sqgrad": 0.03311003618922798
+      },
+      "shell": {
+        "inverse_full_20261125_proximal_pou_time1": 0.19154374049493658,
+        "inverse_full_20261129_proximal_nested_sqgrad": 0.1402771878339394
+      },
+      "artery": {
+        "inverse_full_20261125_proximal_pou_time1": 0.5547165756604853,
+        "inverse_full_20261129_proximal_nested_sqgrad": 0.49406361125126685
+      }
+    },
+    "lesion": {
+      "whole lesion": {
+        "inverse_full_20261125_proximal_pou_time1": 0.114249501169903,
+        "inverse_full_20261129_proximal_nested_sqgrad": 0.10256669020978042
+      },
+      "shell": {
+        "inverse_full_20261125_proximal_pou_time1": 0.1896204424355108,
+        "inverse_full_20261129_proximal_nested_sqgrad": 0.1687853929076258
+      },
+      "core": {
+        "inverse_full_20261125_proximal_pou_time1": 0.08736222560521181,
+        "inverse_full_20261129_proximal_nested_sqgrad": 0.07384869614514397
+      }
+    }
+  },
+  "window": {
+    "point": {
+      "core": {
+        "inverse_full_20261125_proximal_pou_time1": 0.05487457072654148,
+        "inverse_full_20261129_proximal_nested_sqgrad": 0.030886370670614366
+      },
+      "shell": {
+        "inverse_full_20261125_proximal_pou_time1": 0.1890343900083608,
+        "inverse_full_20261129_proximal_nested_sqgrad": 0.1295287404780627
+      },
+      "artery": {
+        "inverse_full_20261125_proximal_pou_time1": 0.5525461889283534,
+        "inverse_full_20261129_proximal_nested_sqgrad": 0.4827773632106849
+      }
+    },
+    "lesion": {
+      "whole lesion": {
+        "inverse_full_20261125_proximal_pou_time1": 0.12113554759298077,
+        "inverse_full_20261129_proximal_nested_sqgrad": 0.10194045370392102
+      },
+      "shell": {
+        "inverse_full_20261125_proximal_pou_time1": 0.1951219600327099,
+        "inverse_full_20261129_proximal_nested_sqgrad": 0.16899385141662449
+      },
+      "core": {
+        "inverse_full_20261125_proximal_pou_time1": 0.08831671969632429,
+        "inverse_full_20261129_proximal_nested_sqgrad": 0.08769207830820529
+      }
+    }
+  },
+  "whole_series_check_max_difference": 5.551115123125783e-17,
+  "code_commit": "7ca981c26202336f66cf744f57a61819a0b2e294"
+}

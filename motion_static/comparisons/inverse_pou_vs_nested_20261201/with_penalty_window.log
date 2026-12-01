@@ -1,0 +1,7 @@
+point core {'POUnet, squared gradient 1e4': '4.70% / 5.49%', 'Nested, squared gradient 1e4': '3.31% / 3.09%'}
+point shell {'POUnet, squared gradient 1e4': '19.15% / 18.90%', 'Nested, squared gradient 1e4': '14.03% / 12.95%'}
+point artery {'POUnet, squared gradient 1e4': '55.47% / 55.25%', 'Nested, squared gradient 1e4': '49.41% / 48.28%'}
+lesion whole lesion {'POUnet, squared gradient 1e4': '11.42% / 12.11%', 'Nested, squared gradient 1e4': '10.26% / 10.19%'}
+lesion shell {'POUnet, squared gradient 1e4': '18.96% / 19.51%', 'Nested, squared gradient 1e4': '16.88% / 16.90%'}
+lesion core {'POUnet, squared gradient 1e4': '8.74% / 8.83%', 'Nested, squared gradient 1e4': '7.38% / 8.77%'}
+window -36 to 150 s: 3721 frames; whole-series check max difference 5.55e-17; wrote motion_static/comparisons/inverse_pou_vs_nested_20261201/with_penalty_window_scores.json

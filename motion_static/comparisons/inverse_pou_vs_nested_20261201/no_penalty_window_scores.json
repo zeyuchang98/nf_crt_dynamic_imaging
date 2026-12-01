@@ -1,0 +1,75 @@
+{
+  "definition": "window curve RRMSE = ||c - c_truth||_2 / ||c_truth||_2 over the frames with start <= t <= end (METRICS.md 3.9); whole-series values from inverse_eval.json",
+  "window_s": [
+    -36.0,
+    150.0
+  ],
+  "frames": 3721,
+  "evaluation": "motion_static/comparisons/inverse_pou_vs_nested_20261201/no_penalty_eval",
+  "labels": {
+    "inverse_full_20261130_proximal_pou_time1_nopenalty": "POUnet, no penalty",
+    "inverse_full_20261119_proximal_nested": "Nested, no penalty"
+  },
+  "whole_series": {
+    "point": {
+      "core": {
+        "inverse_full_20261130_proximal_pou_time1_nopenalty": 0.06026428860898371,
+        "inverse_full_20261119_proximal_nested": 0.02647301529953084
+      },
+      "shell": {
+        "inverse_full_20261130_proximal_pou_time1_nopenalty": 0.09246592132067961,
+        "inverse_full_20261119_proximal_nested": 0.05849711312689978
+      },
+      "artery": {
+        "inverse_full_20261130_proximal_pou_time1_nopenalty": 0.06303781499066193,
+        "inverse_full_20261119_proximal_nested": 0.0422147141155855
+      }
+    },
+    "lesion": {
+      "whole lesion": {
+        "inverse_full_20261130_proximal_pou_time1_nopenalty": 0.051423770420270576,
+        "inverse_full_20261119_proximal_nested": 0.05050281458040597
+      },
+      "shell": {
+        "inverse_full_20261130_proximal_pou_time1_nopenalty": 0.07067305104399496,
+        "inverse_full_20261119_proximal_nested": 0.07230081543624112
+      },
+      "core": {
+        "inverse_full_20261130_proximal_pou_time1_nopenalty": 0.036562264704797946,
+        "inverse_full_20261119_proximal_nested": 0.024573050675079908
+      }
+    }
+  },
+  "window": {
+    "point": {
+      "core": {
+        "inverse_full_20261130_proximal_pou_time1_nopenalty": 0.061504596515941944,
+        "inverse_full_20261119_proximal_nested": 0.032416804566638445
+      },
+      "shell": {
+        "inverse_full_20261130_proximal_pou_time1_nopenalty": 0.06260554665484354,
+        "inverse_full_20261119_proximal_nested": 0.07490485805168996
+      },
+      "artery": {
+        "inverse_full_20261130_proximal_pou_time1_nopenalty": 0.060634542327983126,
+        "inverse_full_20261119_proximal_nested": 0.07909692067950692
+      }
+    },
+    "lesion": {
+      "whole lesion": {
+        "inverse_full_20261130_proximal_pou_time1_nopenalty": 0.058763660806939275,
+        "inverse_full_20261119_proximal_nested": 0.051799403358731906
+      },
+      "shell": {
+        "inverse_full_20261130_proximal_pou_time1_nopenalty": 0.07738009816120273,
+        "inverse_full_20261119_proximal_nested": 0.07586238319667828
+      },
+      "core": {
+        "inverse_full_20261130_proximal_pou_time1_nopenalty": 0.045133143430724484,
+        "inverse_full_20261119_proximal_nested": 0.033884717841893446
+      }
+    }
+  },
+  "whole_series_check_max_difference": 4.163336342344337e-17,
+  "code_commit": "7ca981c26202336f66cf744f57a61819a0b2e294"
+}

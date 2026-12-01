@@ -153,13 +153,13 @@ def saved_check(run, report, per_frame):
                 max_per_frame_ssim_difference=float(np.max(np.abs(per_frame["ssim"] - saved["per_frame_ssim"]))))
 
 
-def styles_for(runs, labels):
-    """Display label and colour per run folder name: inverse_figures.STYLE when known."""
+def styles_for(runs, labels, colors):
+    """Display label and colour per run folder name: the given ones, else inverse_figures.STYLE when known."""
     styles = {}
-    for index, (run, label) in enumerate(zip(runs, labels)):
+    for index, (run, label, color) in enumerate(zip(runs, labels, colors)):
         known = STYLE.get(run_key(run))
         styles[run.name] = (label or (known[0] if known else run.name),
-                            known[1] if known else FALLBACK_COLORS[index % len(FALLBACK_COLORS)])
+                            color or (known[1] if known else FALLBACK_COLORS[index % len(FALLBACK_COLORS)]))
     return styles
 
 
@@ -216,14 +216,15 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--runs", type=Path, nargs="+", required=True, help="2D inverse run folders with model.pt")
     parser.add_argument("--labels", nargs="*", default=[], help="display labels for --runs, in order")
+    parser.add_argument("--colors", nargs="*", default=[], help="line colours (hex) for --runs, in order")
     parser.add_argument("--out", type=Path, required=True, help="new output directory")
     parser.add_argument("--device", default="cpu", help="device for rendering (cpu, mps, cuda)")
     parser.add_argument("--data-file", type=Path, help="local copy of the slice file, checked by its sha256")
     args = parser.parse_args(argv)
     if args.out.exists():
         parser.error("Output already exists; choose a new --out")
-    if len(args.labels) > len(args.runs):
-        parser.error("More labels than runs")
+    if len(args.labels) > len(args.runs) or len(args.colors) > len(args.runs):
+        parser.error("More labels or colours than runs")
 
     configs = {run.name: json.loads((run / "config.json").read_text()) for run in args.runs}
     if len(configs) != len(args.runs):
@@ -282,7 +283,8 @@ def main(argv=None):
     lac_rrmse = {region: {name: reports[name]["lesion_lac_rrmse"][region] for name in reports} for region in lac}
 
     args.out.mkdir(parents=True)
-    styles = styles_for(args.runs, args.labels + [None] * (len(args.runs) - len(args.labels)))
+    missing = [None] * len(args.runs)
+    styles = styles_for(args.runs, (args.labels + missing)[:len(args.runs)], (args.colors + missing)[:len(args.runs)])
     np.savez_compressed(args.out / "inverse_eval.npz", times=times,
                         **{f"point|{region}|{name}": c for region, entry in point_curves.items() for name, c in entry.items()},
                         **{f"lesion|{region}|{name}": c for region, entry in lac.items() for name, c in entry.items()},

@@ -4,13 +4,16 @@ Reads only saved records (model.pt, metrics.json, loss.csv) and five truth frame
 source h5; renders on the CPU (a run may be using the GPU) and prints each run's per-frame
 RRMSE of these renders next to the saved score as a consistency check. Usage:
     python -m motion_static.evaluation.inverse_figures OUT_PREFIX RUN_DIR [RUN_DIR ...]
+        [--labels TEXT ...] [--colors HEX ...] [--error-max VALUE]
 writes OUT_PREFIX_frames.png and OUT_PREFIX_curves.png. Run folders are named
-inverse_full_<date>_<method>_<model>.
+inverse_full_<date>_<method>_<model>; labels and colours default to STYLE, and the error
+colour range to the 99.5th percentile of the plotted runs' absolute errors (printed), so
+figures meant to be read side by side can share one range.
 """
+import argparse
 import csv
 import json
 import re
-import sys
 import textwrap
 from pathlib import Path
 
@@ -79,9 +82,12 @@ def style_axis(ax):
     ax.tick_params(colors=MUTED, labelsize=8)
 
 
-def main(prefix, runs):
+def main(prefix, runs, labels=(), colors=(), error_max=None):
     runs = [Path(r) for r in runs]
     loaded = {run_key(r): load(r) for r in runs}
+    # Display label and colour per run: the given ones in run order, else STYLE.
+    styles = {key: (label or STYLE[key][0], color or STYLE[key][1])
+              for key, label, color in zip(loaded, list(labels) + [None] * len(runs), list(colors) + [None] * len(runs))}
     config = next(iter(loaded.values()))[0]
     data = config["data"]
     all_times = np.array(next(iter(loaded.values()))[2]["times"])
@@ -106,8 +112,11 @@ def main(prefix, runs):
     keys = list(images)
     vmax = float(np.percentile(truth, 99.5))
     emax = float(np.percentile(np.abs(np.concatenate([images[k] - truth for k in keys])), 99.5))
+    print("error colour range: 99.5th percentile", emax, "used", error_max or emax)
+    emax = error_max or emax
     rows = 1 + 2 * len(keys)
-    fig, axes = plt.subplots(rows, len(frames), figsize=(2.1 * len(frames) + 1.2, 2.1 * rows + 0.6))
+    height = 2.1 * rows + 0.6
+    fig, axes = plt.subplots(rows, len(frames), figsize=(2.1 * len(frames) + 1.2, height))
     extent = [x[0], x[-1], y[0], y[-1]]
     for col, k in enumerate(frames):
         axes[0, col].set_title(f"{TIME_LABELS[col]}\nt = {times[col]:.0f} s (frame {k})", fontsize=8, color=INK)
@@ -120,15 +129,16 @@ def main(prefix, runs):
                                   color="white", fontsize=7.5)
             err = axes[1 + len(keys) + i, col].imshow(error, cmap="RdBu_r", vmin=-emax, vmax=emax, origin="lower",
                                                       extent=extent)
-    labels = ["Truth"] + [STYLE[k][0] for k in keys] + [f"Error: {STYLE[k][0]}" for k in keys]
+    row_labels = ["Truth"] + [styles[k][0] for k in keys] + [f"Error: {styles[k][0]}" for k in keys]
     for row, ax_row in enumerate(axes):
         for ax in ax_row:
             ax.set_xticks([]), ax.set_yticks([])
             for spine in ax.spines.values():
                 spine.set_visible(False)
         # Wrapped by hand: a rotated label longer than its row runs into the next row's label.
-        ax_row[0].set_ylabel(textwrap.fill(labels[row], 26), fontsize=7.5, color=INK, rotation=90, labelpad=4)
-    fig.subplots_adjust(left=0.08, right=0.88, top=0.95, bottom=0.02, wspace=0.04, hspace=0.06)
+        ax_row[0].set_ylabel(textwrap.fill(row_labels[row], 26), fontsize=7.5, color=INK, rotation=90, labelpad=4)
+    fig.subplots_adjust(left=0.08, right=0.88, top=1 - 0.8 / height, bottom=0.02, wspace=0.04,
+                        hspace=0.06)  # 0.8 inch above the images for the title and column headings
     image_bar = fig.add_axes([0.9, 0.55, 0.015, 0.38])
     fig.colorbar(shown, cax=image_bar).set_label("normalized intensity", fontsize=8, color=MUTED)
     error_bar = fig.add_axes([0.9, 0.05, 0.015, 0.38])
@@ -136,7 +146,7 @@ def main(prefix, runs):
     for bar in (image_bar, error_bar):
         bar.tick_params(labelsize=7, colors=MUTED)
     fig.suptitle("Whole-series reconstructions (DCE-MOBY z = 100, 14,401 frames); "
-                 "number = frame RRMSE", fontsize=9.5, color=INK)
+                 "number = frame RRMSE", fontsize=9.5, color=INK, y=1 - 0.2 / height)
     fig.savefig(f"{prefix}_frames.png", dpi=150)
     plt.close(fig)
 
@@ -147,7 +157,7 @@ def main(prefix, runs):
     t_smooth = np.convolve(all_times, kernel, mode="valid")
     ends = []
     for key, (_, _, metrics) in loaded.items():
-        name, colour = STYLE[key]
+        name, colour = styles[key]
         smooth = np.convolve(np.array(metrics["per_frame_rrmse"]) * 100, kernel, mode="valid")
         top.plot(t_smooth, smooth, color=colour, linewidth=1.6, label=name)
         ends.append([smooth[-1], smooth[-1], colour, metrics["rrmse"]])
@@ -174,7 +184,7 @@ def main(prefix, runs):
     middle.set_ylabel("mean intensity in mask", fontsize=8, color=MUTED)
     middle.set_title("Activity curve (fixed spatial mask)", fontsize=9, color=INK, loc="left")
     for key in loaded:
-        name, colour = STYLE[key]
+        name, colour = styles[key]
         rows = [r for r in csv.DictReader(open(Path([r for r in runs if run_key(r) == key][0]) / "loss.csv"))
                 if r.get("data_fidelity")]
         progress_key = "step" if "step" in rows[0] else "outer"
@@ -197,5 +207,14 @@ def main(prefix, runs):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("prefix", help="output prefix: writes PREFIX_frames.png and PREFIX_curves.png")
+    parser.add_argument("runs", nargs="+", help="2D inverse run folders with model.pt")
+    parser.add_argument("--labels", nargs="*", default=[], help="display labels for the runs, in order")
+    parser.add_argument("--colors", nargs="*", default=[], help="line colours (hex) for the runs, in order")
+    parser.add_argument("--error-max", type=float, help="fixed range of the signed-error colour scale")
+    args = parser.parse_args()
+    if len(args.labels) > len(args.runs) or len(args.colors) > len(args.runs):
+        parser.error("More labels or colours than runs")
     torch.set_num_threads(4)
-    main(sys.argv[1], sys.argv[2:])
+    main(args.prefix, args.runs, args.labels, args.colors, args.error_max)

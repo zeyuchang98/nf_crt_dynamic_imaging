@@ -1,0 +1,4 @@
+Points: {'core': (195, 121, 3.0), 'shell': (186, 118, 1.4142135623730951), 'artery': (129, 148, 1.4142135623730951)}
+inverse_full_20261130_proximal_pou_time1_nopenalty: RRMSE 41.2610%, SSIM 0.9750 (ProxNF convention 0.9490), points {'core': 0.06026428860898371, 'shell': 0.09246592132067961, 'artery': 0.06303781499066193}, render 5 s, check {'rrmse_difference': 1.6653345369377348e-16, 'ssim_difference': 0.0, 'max_per_frame_rrmse_difference': 1.1102230246251565e-16, 'max_per_frame_ssim_difference': 0.0}
+inverse_full_20261119_proximal_nested: RRMSE 36.5592%, SSIM 0.9846 (ProxNF convention 0.9638), points {'core': 0.02647301529953084, 'shell': 0.05849711312689978, 'artery': 0.0422147141155855}, render 1194 s, check {'rrmse_difference': 0.0, 'ssim_difference': 0.0, 'max_per_frame_rrmse_difference': 1.1102230246251565e-16, 'max_per_frame_ssim_difference': 0.0}
+wrote motion_static/comparisons/inverse_pou_vs_nested_20261201/no_penalty_eval

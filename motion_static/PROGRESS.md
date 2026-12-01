@@ -3704,3 +3704,32 @@ by the user ("跑，先做 window 检查").
   wraps at four entries per row and the frame figure's row labels are wrapped by hand (long
   labels ran into the next row's; the five-run frame figure in
   `comparisons/inverse_nested_sqgrad_20261129/` has this overlap and was left as committed).
+- Pair figures (2026-12-01, asked by the user: curves and images for "POUnet and nested with
+  the penalty" and "both without"): `comparisons/inverse_pou_vs_nested_20261201/`, POUnet
+  time -1..1 in both pairs, one colour per model (POUnet blue, nested orange) and one shared
+  signed-error range (0.0286) in both frame figures, plus `inverse_evaluate.py` per pair for
+  the pixel and lesion curves. Presentation options added, numbers unchanged:
+  `inverse_figures.py --labels / --colors / --error-max` (it prints its default error range),
+  `inverse_evaluate.py --colors`, and the frame figure's top margin fixed at 0.8 inch (the
+  title ran into the column headings with two runs).
+- Window curves (2026-12-01, agreed with the user: window -36 to 150 s, pixel curves and
+  lesion LACs, with a window curve RRMSE, METRICS.md 3.9; `evaluation/inverse_window_curves.py`
+  from each pair's saved evaluation, 3,721 frames; the whole-series check reproduces the saved
+  scores to 6e-17). Curve RRMSE, whole series / window:
+
+  | Curve | POUnet, 1e4 | nested, 1e4 | POUnet, no penalty | nested, no penalty |
+  |---|---|---|---|---|
+  | core pixel | 4.7 / 5.5% | **3.3 / 3.1%** | 6.0 / 6.2% | **2.6 / 3.2%** |
+  | shell pixel | 19.2 / 18.9% | **14.0 / 13.0%** | 9.2 / **6.3%** | **5.8** / 7.5% |
+  | artery pixel | 55.5 / 55.3% | **49.4 / 48.3%** | 6.3 / **6.1%** | **4.2** / 7.9% |
+  | lesion LAC, whole | 11.4 / 12.1% | **10.3 / 10.2%** | 5.14 / 5.88% | **5.05 / 5.18%** |
+  | lesion LAC, shell | 19.0 / 19.5% | **16.9 / 16.9%** | **7.07** / 7.74% | 7.23 / **7.59%** |
+  | lesion LAC, core | 8.7 / 8.8% | **7.4 / 8.8%** | 3.7 / 4.5% | **2.5 / 3.4%** |
+
+  (bold: the better of each pair, per column of numbers). With the penalty nested is better on
+  all six window scores (core LAC 8.77% against 8.83%, a tie). Without, nested is better on
+  the core pixel and the three lesion LACs in the window, POUnet on the shell pixel (nested
+  sits about 0.002 above the truth before injection) and the artery pixel (neither follows the
+  artery's rise at 13 s and dip at 45 s; nested rises by about 0.01 during the wash-in).
+  POUnet's curves oscillate smoothly around the truth in both pairs (core pixel, artery after
+  100 s); nested's carry finer, frame-to-frame noise.

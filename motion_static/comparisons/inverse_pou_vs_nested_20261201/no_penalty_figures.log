@@ -1,0 +1,4 @@
+proximal_pou_time1_nopenalty per-frame RRMSE [35.21 37.03 44.09 40.92 45.75] saved [35.21 37.03 44.09 40.92 45.75] max diff 2.8655518280462644e-07
+proximal_nested per-frame RRMSE [32.63 36.27 40.95 35.92 38.52] saved [32.63 36.27 40.95 35.92 38.52] max diff 6.579429373543277e-08
+error colour range: 99.5th percentile 0.026177322296425772 used 0.0286
+wrote motion_static/comparisons/inverse_pou_vs_nested_20261201/no_penalty_frames.png motion_static/comparisons/inverse_pou_vs_nested_20261201/no_penalty_curves.png

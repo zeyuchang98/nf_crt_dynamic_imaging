@@ -1,0 +1,185 @@
+{
+  "definitions": {
+    "image": "metrics.evaluate_sequence_in_blocks on all window frames, as inverse/execute.score_all_frames: RRMSE, PSNR and space-time SSIM over (y, x, t), 7 x 7 x 7 uniform windows, sample covariance, K1 0.01, K2 0.03, data range 1 (the normalized truth's range); roi = bounding box of positive truth",
+    "ssim_proxnf_convention": "the same space-time SSIM with data range = the reconstruction's max - min over all frames, as applications/proximal_splitting/create_animations.py",
+    "point_curves": "f(row, col, t) at a fixed pixel wholly inside the region (indicator 1) at every respiratory phase of the window's frames, deepest inside it (largest smallest-over-phases distance to a pixel not wholly inside); RRMSE = ||c - c_truth||_2 / ||c_truth||_2 over all frames",
+    "lesion_lac": "METRICS.md 3.6: LAC(t) = sum_r w(r, phase(t)) f(r, t) / sum_r w(r, phase(t)), w the region's partial volume at the frame's own phase; LAC RRMSE = ||LAC - LAC_truth||_2 / ||LAC_truth||_2",
+    "units": "curves in raw p0 (normalized values times intensity_scale_value)"
+  },
+  "points": {
+    "core": {
+      "indicator": "tumor_core",
+      "row": 195,
+      "col": 121,
+      "depth_px": 3.0,
+      "pixels_inside_every_phase": 74,
+      "x_mm": 18.225,
+      "y_mm": 29.325000000000003
+    },
+    "shell": {
+      "indicator": "tumor",
+      "row": 186,
+      "col": 118,
+      "depth_px": 1.4142135623730951,
+      "pixels_inside_every_phase": 97,
+      "x_mm": 17.775000000000002,
+      "y_mm": 27.975000000000005
+    },
+    "artery": {
+      "indicator": "artery",
+      "row": 129,
+      "col": 148,
+      "depth_px": 1.4142135623730951,
+      "pixels_inside_every_phase": 8,
+      "x_mm": 22.275000000000002,
+      "y_mm": 19.425000000000004
+    }
+  },
+  "lesion_regions": {
+    "whole lesion": "tumor + tumor_core",
+    "shell": "tumor",
+    "core": "tumor_core"
+  },
+  "data": {
+    "file": "/Users/zeyuchang/Data/dce-moby/moby_z100.h5",
+    "first_frame": 0,
+    "cycles": 288,
+    "frames_per_cycle": 50,
+    "intensity_scale": "global_maximum",
+    "intensity_scale_value": 0.4503569006919861,
+    "z_index": 100,
+    "spacing_mm": 0.15000000000000002,
+    "sha256": "89958d215bf241eb14e2ecfdf83f313bbfea3a8a06da16e5f6ccca974d1359da"
+  },
+  "scored_frames": 14401,
+  "roi": [
+    [
+      24,
+      218
+    ],
+    [
+      30,
+      202
+    ]
+  ],
+  "device": "mps",
+  "code_commit": "5d4b4c5c208efd90fa0372e6dd3c13637a255c2f",
+  "labels": {
+    "inverse_full_20261125_proximal_pou_time1": "POUnet, squared gradient 1e4",
+    "inverse_full_20261129_proximal_nested_sqgrad": "Nested, squared gradient 1e4"
+  },
+  "lesion_lac": {
+    "whole lesion": {
+      "truth_maximum": 0.04421149406532641,
+      "truth_pre_injection_mean": 0.005527635697849779,
+      "inverse_full_20261125_proximal_pou_time1": {
+        "lac_rrmse": 0.114249501169903,
+        "pre_injection_mean": 0.004850562553618828
+      },
+      "inverse_full_20261129_proximal_nested_sqgrad": {
+        "lac_rrmse": 0.10256669020978042,
+        "pre_injection_mean": 0.005746485750456914
+      }
+    },
+    "shell": {
+      "truth_maximum": 0.04757152810218527,
+      "truth_pre_injection_mean": 0.007823165121752873,
+      "inverse_full_20261125_proximal_pou_time1": {
+        "lac_rrmse": 0.1896204424355108,
+        "pre_injection_mean": 0.006276843234709313
+      },
+      "inverse_full_20261129_proximal_nested_sqgrad": {
+        "lac_rrmse": 0.1687853929076258,
+        "pre_injection_mean": 0.007250311391842472
+      }
+    },
+    "core": {
+      "truth_maximum": 0.03953801381628979,
+      "truth_pre_injection_mean": 0.001023118228242836,
+      "inverse_full_20261125_proximal_pou_time1": {
+        "lac_rrmse": 0.08736222560521181,
+        "pre_injection_mean": 0.002051006991255345
+      },
+      "inverse_full_20261129_proximal_nested_sqgrad": {
+        "lac_rrmse": 0.07384869614514397,
+        "pre_injection_mean": 0.002795545413363586
+      }
+    }
+  },
+  "runs": {
+    "inverse_full_20261125_proximal_pou_time1": {
+      "rrmse": 0.4922107495099577,
+      "psnr_db": 41.337660060932,
+      "ssim": 0.9710582198387308,
+      "ssim_proxnf_convention": 0.8632140078126876,
+      "reconstruction_range": [
+        -0.0066098403185606,
+        0.17791327834129333
+      ],
+      "mean_per_frame_ssim": 0.9709136700384905,
+      "roi": {
+        "rrmse": 0.4918058933791295,
+        "psnr_db": 38.689075522529635,
+        "ssim": 0.9502089413013004
+      },
+      "point_curve_rrmse": {
+        "core": 0.047045209453002654,
+        "shell": 0.19154374049493658,
+        "artery": 0.5547165756604853
+      },
+      "run": "motion_static/results/inverse_full_20261125_proximal_pou_time1",
+      "model": "pou_net",
+      "method": "proximal",
+      "render_seconds": 4.083865249999917,
+      "evaluation_seconds": 163.18574491599998,
+      "check_against_saved_metrics": {
+        "rrmse_difference": 2.220446049250313e-16,
+        "ssim_difference": 0.0,
+        "max_per_frame_rrmse_difference": 2.220446049250313e-16,
+        "max_per_frame_ssim_difference": 0.0
+      },
+      "lesion_lac_rrmse": {
+        "whole lesion": 0.114249501169903,
+        "shell": 0.1896204424355108,
+        "core": 0.08736222560521181
+      }
+    },
+    "inverse_full_20261129_proximal_nested_sqgrad": {
+      "rrmse": 0.4653727182477897,
+      "psnr_db": 41.82466354642911,
+      "ssim": 0.9774350585269852,
+      "ssim_proxnf_convention": 0.900428955815883,
+      "reconstruction_range": [
+        -0.002019754610955715,
+        0.2046823352575302
+      ],
+      "mean_per_frame_ssim": 0.9773237751734762,
+      "roi": {
+        "rrmse": 0.4651434737694133,
+        "psnr_db": 39.173211456757834,
+        "ssim": 0.9604913261048644
+      },
+      "point_curve_rrmse": {
+        "core": 0.03311003618922798,
+        "shell": 0.1402771878339394,
+        "artery": 0.49406361125126685
+      },
+      "run": "motion_static/results/inverse_full_20261129_proximal_nested_sqgrad",
+      "model": "nested_low_rank_hash_nf",
+      "method": "proximal",
+      "render_seconds": 980.5579546250001,
+      "evaluation_seconds": 163.19383954099976,
+      "check_against_saved_metrics": {
+        "rrmse_difference": 2.220446049250313e-16,
+        "ssim_difference": 0.0,
+        "max_per_frame_rrmse_difference": 2.220446049250313e-16,
+        "max_per_frame_ssim_difference": 0.0
+      },
+      "lesion_lac_rrmse": {
+        "whole lesion": 0.10256669020978042,
+        "shell": 0.1687853929076258,
+        "core": 0.07384869614514397
+      }
+    }
+  }
+}

@@ -1,0 +1,7 @@
+point core {'POUnet, no penalty': '6.03% / 6.15%', 'Nested, no penalty': '2.65% / 3.24%'}
+point shell {'POUnet, no penalty': '9.25% / 6.26%', 'Nested, no penalty': '5.85% / 7.49%'}
+point artery {'POUnet, no penalty': '6.30% / 6.06%', 'Nested, no penalty': '4.22% / 7.91%'}
+lesion whole lesion {'POUnet, no penalty': '5.14% / 5.88%', 'Nested, no penalty': '5.05% / 5.18%'}
+lesion shell {'POUnet, no penalty': '7.07% / 7.74%', 'Nested, no penalty': '7.23% / 7.59%'}
+lesion core {'POUnet, no penalty': '3.66% / 4.51%', 'Nested, no penalty': '2.46% / 3.39%'}
+window -36 to 150 s: 3721 frames; whole-series check max difference 4.16e-17; wrote motion_static/comparisons/inverse_pou_vs_nested_20261201/no_penalty_window_scores.json
