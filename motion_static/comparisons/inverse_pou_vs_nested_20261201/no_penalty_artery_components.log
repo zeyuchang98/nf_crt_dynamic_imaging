@@ -1,0 +1,9 @@
+artery pixel {'indicator': 'artery', 'row': 129, 'col': 148, 'depth_px': 1.4142135623730951, 'pixels_inside_every_phase': 8, 'x_mm': 22.275000000000002, 'y_mm': 19.425000000000004}; model vs saved curve max difference 3.10e-07; motion max |u| 0.34 / 0.26 px
+a_k pre-injection [ 0.1305 -0.0331  0.0465] change window [ 0.0022 -0.0581  0.2029]
+weights needed [0.6764 0.3567 0.5706] model [0.6208 0.2587 0.6221] (relative std over time [0.0048 0.0042 0.0062] )
+truth fit with the model's a_k: RRMSE 0.96% (fit window), 0.76% (series)
+change by component x1e3: needed [-86.789   -8.8958  89.241 ] model [-79.6571  -6.4513  97.2922]
+change x1e3: truth -6.1 model 11.2; pre-injection level x1e3: truth 103.4 needed 103.0 model 101.4
+POUnet, no penalty: change correlation +0.66, change x1e3 -2.8, pre-injection level error x1e3 +5.5
+Nested, no penalty: change correlation -0.35, change x1e3 +11.2, pre-injection level error x1e3 -2.0
+wrote motion_static/comparisons/inverse_pou_vs_nested_20261201/no_penalty_artery_components.json

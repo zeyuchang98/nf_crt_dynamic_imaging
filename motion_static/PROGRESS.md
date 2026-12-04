@@ -3733,3 +3733,29 @@ by the user ("跑，先做 window 检查").
   artery's rise at 13 s and dip at 45 s; nested rises by about 0.01 during the wash-in).
   POUnet's curves oscillate smoothly around the truth in both pairs (core pixel, artery after
   100 s); nested's carry finer, frame-to-frame noise.
+- Why nested's artery curve goes the wrong way in the wash-in (2026-12-03, asked by the user;
+  `evaluation/inverse_pixel_components.py` on the no-penalty pair's evaluation ->
+  `comparisons/inverse_pou_vs_nested_20261201/no_penalty_artery_components.{json,log}`; the
+  model at the pixel reproduces the saved curve to 3e-7). Truth at the artery pixel (129, 148):
+  0.103 raw p0 before injection, about 25 times the tissue around it, in a 4 x 4 pixel vessel;
+  -6.1e-3 at 40-50 s against before injection (-6%). Nested: +11.2e-3 (change correlation with
+  the truth's over -36..150 s: -0.35). POUnet without a penalty: -2.8e-3 (+0.66).
+  - Not the rank: the truth curve written with nested's own three a_k(t) (least squares over
+    -36..150 s) has RRMSE 0.96% there and 0.76% over the series, against nested's 7.9% / 4.2%.
+  - Not the motion: |u| at the pixel stays below 0.34 pixel with no drift after injection, so
+    the weights b_k(r + u) vary by less than 0.7% over time.
+  - The weights: nested's learned a_k have no constant curve (a_1 0.131 before injection ->
+    0.002 at 40-50 s, a_3 0.047 -> 0.203, a_2 small), so a nearly constant pixel is a
+    cancellation of two large changes. At the artery the truth needs b = (0.676, 0.357, 0.571)
+    raw p0 and nested has (0.621, 0.259, 0.622), b_1 8% low and b_3 9% high: before injection
+    the two errors cancel (level 101.4e-3 against 103.4e-3), but in the wash-in they add
+    (component changes needed -86.8 / -8.9 / +89.2e-3, nested -79.7 / -6.5 / +97.3e-3), so
+    -6.1e-3 becomes +11.2e-3. The truth's change is about 7% of either large term, so a split
+    error above that can flip its sign. The data constrain the artery's level strongly (it is
+    25 times brighter than tissue) and the split between components 1 and 3 only through that
+    6% change.
+  - POUnet's psi sum to 1, so equal coefficients give a constant and a common coefficient error
+    is a level offset (+5.5e-3 here), not a time course.
+  - Not tested: why the split is off by about 9% at the artery (candidates: the small vessel,
+    blurred by both models; shared hash parameters; 10 views per frame), and whether an explicit
+    constant component or normalized a_k would remove the effect.

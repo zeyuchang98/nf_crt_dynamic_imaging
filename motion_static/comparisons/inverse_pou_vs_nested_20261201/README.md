@@ -30,6 +30,10 @@
     pair's evaluation, window -36 to 150 s (chosen by the user: baseline, wash-in, lesion
     peaks and early washout), with the curve RRMSE over that window next to the whole-series
     one (METRICS.md 3.9); `*_window.log` is its console output.
+  - `no_penalty_artery_components.{json,log}`: [evaluation/inverse_pixel_components.py](../../evaluation/inverse_pixel_components.py)
+    on the no-penalty evaluation and the nested run: nested's three rank components at the
+    artery pixel, the weights the truth curve would need on them, and the motion there (why
+    nested's artery curve rises in the wash-in where the truth dips).
 - **Record:** [PROGRESS.md, Proximal POUnet without a penalty](../../PROGRESS.md#proximal-pounet-without-a-penalty-2026-11-30-done-rrmse-413-against-492-with-it).
 
 ## With the penalty (squared gradient 1e4)

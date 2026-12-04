@@ -1,0 +1,99 @@
+{
+  "definitions": "f = sum_k b_k(r + u) a_k(t); b in raw p0 (b x intensity_scale_value); needed = least-squares weights of the truth curve on the model's a_k over the fit window; change = mean over the change window minus the mean over t < 0",
+  "evaluation": "motion_static/comparisons/inverse_pou_vs_nested_20261201/no_penalty_eval",
+  "run": "motion_static/results/inverse_full_20261119_proximal_nested",
+  "region": "artery",
+  "pixel": {
+    "indicator": "artery",
+    "row": 129,
+    "col": 148,
+    "depth_px": 1.4142135623730951,
+    "pixels_inside_every_phase": 8,
+    "x_mm": 22.275000000000002,
+    "y_mm": 19.425000000000004
+  },
+  "fit_window_s": [
+    -36.0,
+    150.0
+  ],
+  "change_window_s": [
+    40.0,
+    50.0
+  ],
+  "model_curve_vs_saved_max_difference": 3.1026985763960013e-07,
+  "motion_pixels": {
+    "max_abs_x": 0.3386793533960978,
+    "max_abs_y": 0.26126528779665625
+  },
+  "weights_relative_std_over_fit_window": [
+    0.004793031334930506,
+    0.004214776907858873,
+    0.006180288329204505
+  ],
+  "temporal_curves": {
+    "pre_injection_mean": [
+      0.13054012205037807,
+      -0.03311482424744301,
+      0.04653778940232264
+    ],
+    "change_window_mean": [
+      0.0022213372035412024,
+      -0.05805274202900739,
+      0.20292348062517632
+    ]
+  },
+  "needed_weights": [
+    0.6763545238822295,
+    0.356715892063191,
+    0.570646602752952
+  ],
+  "model_weights": [
+    0.6207750254716747,
+    0.2586944750730524,
+    0.6221296893594748
+  ],
+  "truth_fit_with_model_curves": {
+    "fit_window_rrmse": 0.009619652147807765,
+    "series_rrmse": 0.007633764298724223
+  },
+  "change_by_component": {
+    "needed": [
+      -0.0867889906302286,
+      -0.00889575158764925,
+      0.08924096341549359
+    ],
+    "model": [
+      -0.0796570969317895,
+      -0.006451301549916736,
+      0.09729218150074069
+    ]
+  },
+  "change": {
+    "truth": -0.006089936713118332,
+    "model": 0.011160008084002346
+  },
+  "pre_injection_level": {
+    "truth": 0.10344043316255092,
+    "needed": 0.10303544944703691,
+    "model": 0.10142196597941397
+  },
+  "runs": {
+    "inverse_full_20261130_proximal_pou_time1_nopenalty": {
+      "label": "POUnet, no penalty",
+      "change_correlation_with_truth": 0.6571599570860267,
+      "change_in_window": -0.002846036538902353,
+      "pre_injection_level_error": 0.00551057848135901,
+      "fit_window_rrmse": 0.060634542327983126,
+      "series_rrmse": 0.0630378149906619
+    },
+    "inverse_full_20261119_proximal_nested": {
+      "label": "Nested, no penalty",
+      "change_correlation_with_truth": -0.35071408705895457,
+      "change_in_window": 0.011160015217521626,
+      "pre_injection_level_error": -0.0020199152483027644,
+      "fit_window_rrmse": 0.07909692067950692,
+      "series_rrmse": 0.042214714115585486
+    }
+  },
+  "code_commit": "09ca20590b91fa05605451dd7b4774b56a4b11f9"
+}
