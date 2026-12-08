@@ -124,7 +124,10 @@ class ProximalMonitor(_Monitor):
     def __init__(self, out, problem, config, group_names):
         """group_names: the inner optimizer's parameter groups, whose constant rates are recorded."""
         super().__init__(out, problem, config)
-        self.columns = ["outer", "tau", "gradient_norm", "data_fidelity_before", "cg_iterations",
+        per_outer = config["inverse"].get("frames_per_outer")
+        self.step_label = ("All frames, before the outer iteration" if per_outer is None or per_outer >= len(problem)
+                           else f"{per_outer} random frames of the outer iteration, before it")
+        self.columns = ["outer", "tau", "step_frames", "gradient_norm", "data_fidelity_before", "cg_iterations",
                         "cg_relative_residual", "inner_loss_first", "inner_loss_last", "data_fidelity",
                         "regularization", "objective", "truth_rrmse", "elapsed_seconds",
                         *(f"lr_{name}" for name in group_names)]
@@ -145,7 +148,7 @@ class ProximalMonitor(_Monitor):
         plt = pyplot(self.out)
         fig, axes = plt.subplots(4, 1, figsize=(9, 11), sharex=True, layout="constrained")
         steps = [row["outer"] for row in self.rows]
-        self.plot_scores(axes, steps, "data_fidelity_before", "All frames, before the outer iteration")
+        self.plot_scores(axes, steps, "data_fidelity_before", self.step_label)
         later = [row for row in self.rows if "tau" in row]
         axes[2].semilogy([row["outer"] for row in later], [row["tau"] for row in later], color="C2")
         axes[2].set(ylabel="tau", title="Gradient step (exact line search)")

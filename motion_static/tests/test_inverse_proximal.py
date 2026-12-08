@@ -1,4 +1,5 @@
 """Check stage 3 of the 2D inverse problem: proximal splitting (ProxNF's algorithm)."""
+import copy
 import csv
 import json
 from pathlib import Path
@@ -18,6 +19,20 @@ from motion_static.tests.test_inverse_data import SIZE
 
 def proximal_settings(outer=2, inner=3, **extra):
     return dict(method="proximal", outer_iterations=outer, inner_steps=inner, **extra)
+
+
+def proximal_objective_gradient(model, problem, targets, mu):
+    """Largest gradient over C of 1/2 sum_k ||C psi_k - z_k||^2 + mu sum_k ||D C psi_k||^2 at the
+    model's C, relative to Z^T Psi (targets: every frame's z_k)."""
+    coefficients = model.coefficients.detach().clone().requires_grad_(True)
+    with torch.no_grad():
+        psi = model.partition(problem.times)
+    frames = (psi @ coefficients.T).reshape(-1, SIZE, SIZE)
+    dx, dy = frames[:, :, 1:] - frames[:, :, :-1], frames[:, 1:] - frames[:, :-1]
+    objective = 0.5 * (frames.reshape(len(psi), -1) - targets).square().sum() + mu * (dx.square().sum()
+                                                                                       + dy.square().sum())
+    objective.backward()
+    return coefficients.grad.abs().max().item() / (targets.T @ psi).abs().max().item()
 
 
 class ProximalTestCase(InverseTestCase):
@@ -85,18 +100,10 @@ class StepTests(ProximalTestCase):
         targets, _ = proximal.gradient_step(model, problem)
         mu = 0.3
         # float32 (as on MPS, and as ProxNF's float32 system) limits the attainable residual.
-        record = proximal.pou_coefficient_cg(model, problem, targets, mu, dict(max_iterations=500, tolerance=1e-7))
+        record = proximal.pou_coefficient_cg(model, problem, proximal.ProximalTargets(
+            np.arange(len(problem)), targets, len(problem)), mu, dict(max_iterations=500, tolerance=1e-7))
         self.assertLess(record["cg_relative_residual"], 1e-3)
-        coefficients = model.coefficients.detach().clone().requires_grad_(True)
-        with torch.no_grad():
-            psi = model.partition(problem.times)
-        frames = (psi @ coefficients.T).reshape(-1, SIZE, SIZE)
-        dx, dy = frames[:, :, 1:] - frames[:, :, :-1], frames[:, 1:] - frames[:, :-1]
-        objective = 0.5 * (frames.reshape(len(psi), -1) - targets).square().sum() + mu * (dx.square().sum()
-                                                                                           + dy.square().sum())
-        objective.backward()
-        scale = (targets.T @ psi).abs().max()
-        self.assertLess(coefficients.grad.abs().max().item() / scale.item(), 1e-3)
+        self.assertLess(proximal_objective_gradient(model, problem, targets, mu), 1e-3)
 
     def test_sampled_regularizer_with_every_point_equals_the_image_mean(self):
         config, problem, model = self.problem_and_model()
@@ -108,6 +115,73 @@ class StepTests(ProximalTestCase):
             for regularizer in (dict(type="squared_gradient"), dict(type="tv", epsilon=1e-4)):
                 sampled = proximal.sampled_regularizer(model, problem, frames, pixels, values, regularizer)
                 self.assertAlmostEqual(sampled.item(), image_regularizer(images, regularizer).item(), places=6)
+
+
+class SubsetTests(ProximalTestCase):
+    """Random frame subsets per outer iteration (`frames_per_outer`), as ProxNF's code."""
+
+    def test_gradient_step_on_a_subset_is_the_exact_line_search_along_it(self):
+        config, problem, model = self.problem_and_model()
+        frames = np.array([1, 4, 5, 8])
+        with torch.no_grad():
+            images = problem.render(model, np.arange(len(problem))).double().numpy()
+        targets, step = proximal.gradient_step(model, problem, frames)
+        data = problem.data.double().numpy()
+        rows = [crt.frame_rows(views, problem.num_rings) for views in problem.view_degrees]
+        gradient = np.zeros_like(images)  # zero off the subset
+        for k in frames:
+            gradient[k] = problem.matrix[rows[k]].T @ (problem.matrix[rows[k]] @ images[k] - data[k]) / problem.sigma ** 2
+        np.testing.assert_allclose(targets.double().numpy(), images[frames] - step["tau"] * gradient[frames],
+                                   rtol=1e-4, atol=1e-5 * np.abs(images).max())
+
+        def misfit(alpha, over=range(len(images))):  # the whole data term D along -g
+            moved = images - alpha * gradient
+            return sum(np.square(problem.matrix[rows[k]] @ moved[k] - data[k]).sum() for k in over)
+
+        self.assertLess(misfit(step["tau"]), misfit(0.9 * step["tau"]))
+        self.assertLess(misfit(step["tau"]), misfit(1.1 * step["tau"]))
+        self.assertAlmostEqual(step["data_fidelity_before"],
+                               misfit(0., frames) / problem.sigma ** 2 / data[frames].size, places=4)
+
+    def test_targets_off_the_subset_are_the_model_before_the_step(self):
+        for kind in (NESTED, POU):
+            with self.subTest(kind["model"]):
+                config, problem, model = self.problem_and_model(kind)
+                frames = np.array([0, 3, 7])
+                images, _ = proximal.gradient_step(model, problem, frames)
+                previous = copy.deepcopy(model).eval().requires_grad_(False)
+                targets = proximal.ProximalTargets(frames, images, len(problem), previous)
+                index = torch.arange(len(problem) * SIZE * SIZE)
+                all_frames, pixels = index // (SIZE * SIZE), index % (SIZE * SIZE)
+                points = problem.points(all_frames, pixels)
+                values = targets.values(all_frames, pixels, points).reshape(len(problem), -1)
+                with torch.no_grad():
+                    before = model(points).reshape(len(problem), -1)
+                off = np.setdiff1d(np.arange(len(problem)), frames)
+                np.testing.assert_array_equal(values[frames].numpy(), images.numpy())
+                np.testing.assert_allclose(values[off].numpy(), before[off].numpy(), rtol=0, atol=1e-7)
+
+    def test_pou_cg_on_a_subset_minimizes_the_objective_of_the_explicit_targets(self):
+        config, problem, model = self.problem_and_model()
+        frames = np.array([2, 3, 6])
+        images, _ = proximal.gradient_step(model, problem, frames)
+        # Every frame's target: z_k on the subset, the current model f_k elsewhere.
+        with torch.no_grad():
+            explicit = problem.render(model, np.arange(len(problem))).clone()
+        explicit[torch.as_tensor(frames)] = images
+        targets = proximal.ProximalTargets(frames, images, len(problem), copy.deepcopy(model).eval().requires_grad_(False))
+        mu = 0.3
+        record = proximal.pou_coefficient_cg(model, problem, targets, mu, dict(max_iterations=500, tolerance=1e-7))
+        self.assertLess(record["cg_relative_residual"], 1e-3)
+        self.assertLess(proximal_objective_gradient(model, problem, explicit, mu), 1e-3)
+
+    def test_all_frames_as_the_subset_size_is_the_default_algorithm(self):
+        histories = []
+        for extra in ({}, dict(frames_per_outer=9)):
+            config, problem, model = self.problem_and_model(NESTED, **extra)
+            self.assertEqual(len(problem), 9)
+            histories.append(proximal.train_proximal(model, problem, config)[0])
+        self.assertEqual(histories[0], histories[1])
 
 
 class ProximalRunTests(ProximalTestCase):
@@ -141,6 +215,23 @@ class ProximalRunTests(ProximalTestCase):
                     self.assertIn("lr_pou", rows[1])
                     self.assertNotIn("lr_coefficients", rows[1])  # C is solved by CG, psi alone by Adam
 
+    def test_subset_runs_draw_and_record_their_frames(self):
+        runs = []
+        for name in ("subset_a", "subset_b"):
+            out, saved = self.run_config(self.config(NESTED, frames_per_outer=3), name)
+            self.assertEqual(saved["status"], "complete")
+            drawn = np.load(out / "outer_frames.npy")
+            self.assertEqual(drawn.shape, (2, 3))
+            for row in drawn:  # distinct, sorted window frames
+                self.assertEqual(len(set(row)), 3)
+                self.assertTrue(np.all(np.diff(row) > 0) and row.min() >= 0 and row.max() < 9)
+            with (out / "loss.csv").open() as stream:
+                rows = list(csv.DictReader(stream))
+            self.assertEqual([row["step_frames"] for row in rows[1:]], ["3", "3"])
+            runs.append((drawn, [row["inner_loss_last"] for row in rows]))
+        np.testing.assert_array_equal(runs[0][0], runs[1][0])  # reproducible with the seed
+        self.assertEqual(runs[0][1], runs[1][1])
+
     def test_training_never_reads_the_truth(self):
         histories = []
         for scale in (1., 5.):
@@ -156,6 +247,13 @@ class ProximalRunTests(ProximalTestCase):
             self.resolved(self.config(POU, warm_start=None, regularizer=dict(type="tv", weight=1., epsilon=1e-5)))
         with self.assertRaises(SystemExit):
             self.resolved(self.config(NESTED, coefficient_cg=dict(max_iterations=10, tolerance=1e-6)))
+        for extra in (dict(frames_per_outer=0), dict(frames_per_outer=13),  # 12 frames in the window
+                      dict(frames_per_outer=3, regularizer=dict(type="squared_gradient", weight=1.))):
+            with self.subTest(**{key: str(value) for key, value in extra.items()}), self.assertRaises(SystemExit):
+                self.resolved(self.config(NESTED, **extra))
+        with self.assertRaises(SystemExit):  # direct backpropagation has frames_per_step instead
+            self.resolved(InverseTestCase.config(self, NESTED, frames_per_outer=3))
+        self.assertEqual(self.resolved(self.config(NESTED, frames_per_outer=3))["inverse"]["frames_per_outer"], 3)
 
 
 if __name__ == "__main__":

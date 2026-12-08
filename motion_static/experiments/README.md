@@ -168,6 +168,10 @@ python -m motion_static.inverse.measurements --file ~/Data/dce-moby/moby_z100.h5
   `batch_size` random space-time points per inner step. POUnet: `inverse.coefficient_cg`
   `{max_iterations, tolerance}` (100, 1e-6, ProxNF) solves C exactly with psi fixed, then
   Adam updates psi alone; null updates both by Adam. `inner_loss.csv` holds every inner step.
+  `inverse.frames_per_outer` (absent: every frame): J frames drawn anew without replacement
+  every outer iteration (the ProxNF paper's subsets); the gradient step uses only them and
+  the proximal fit keeps the model before the iteration as the target of the other frames
+  (ProxNF's code). Not allowed with a penalty yet; the drawn frames go to `outer_frames.npy`.
 - `inverse.regularizer`: `{"type": "none" | "squared_gradient" | "tv", "weight", "epsilon" (tv)}`.
 - `inverse.monitor_frames`: null (all frames) or a fixed number of frames for the monitor.
 - `inverse.warm_start`: group LSQR images from `frames_per_group` consecutive frames (36),

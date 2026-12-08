@@ -71,6 +71,13 @@ def validate_inverse(config):
         raise ValueError("inverse.regularizer.weight must be finite, nonnegative and 0 without a regularizer")
     if regularizer["type"] == "tv" and not regularizer.get("epsilon", 0) > 0:
         raise ValueError("the tv regularizer needs a positive epsilon")
+    per_outer = settings.get("frames_per_outer")
+    if per_outer is not None:
+        if settings["method"] != "proximal" or not positive_int(per_outer) or per_outer > config["frames"]:
+            raise ValueError("inverse.frames_per_outer (proximal only) must be a positive integer, at most the frame count")
+        if per_outer < config["frames"] and weight:
+            # ProxNF's code divides its weight by the number of subsets; the rule is not decided here.
+            raise ValueError("inverse.frames_per_outer below the frame count is not defined with a penalty yet")
     count = settings.get("monitor_frames")
     if count is not None and not positive_int(count):
         raise ValueError("inverse.monitor_frames must be a positive integer or null")
@@ -201,7 +208,9 @@ def execute_inverse(config, out):
             config["code_provenance"] = snapshot_source(root, out)
             write_json(out / "config.json", config)
             settings = config["inverse"]
-            budget = (f"{settings['outer_iterations']} outer x {settings['inner_steps']} inner steps" if proximal
+            budget = (f"{settings['outer_iterations']} outer x {settings['inner_steps']} inner steps"
+                      + (f", {settings['frames_per_outer']} random frames per outer iteration"
+                         if settings.get("frames_per_outer") is not None else "") if proximal
                       else f"{settings['frames_per_step']} frames per step")
             print(f"Inverse ({settings['method']}) | model {config['model']} | frames {config['frames']} | "
                   f"{budget} | regularizer {settings['regularizer']}", flush=True)
