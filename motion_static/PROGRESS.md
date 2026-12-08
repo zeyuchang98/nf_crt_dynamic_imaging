@@ -3899,3 +3899,10 @@ hyperparameters are stated without a selection rule). The truth stays out of eve
   one psi step takes 8.8 ms at 10^4 points and 106 ms at 10^5 (the paper's 10,000 x 10^5 would
   take about 37 h), so about 1.1 h and 3.9 h. Started 2026-12-08 14:36 CST, one after the other,
   detached; outputs `results/inverse_full_20261208_proximal_pou_time1_nopenalty_psi{1000,10000}/`.
+- Nested convergence check (queued, agreed 2026-12-08): `experiments/inverse/full_proximal_nested_outer100.json`
+  (commit 2d4190a) is `full_proximal_nested.json` with 100 outer iterations instead of 25 (300
+  inner steps of 16,384 points, rates 0.01 / 0.001, the same warm start), about 31 h on MPS at
+  1,100 s per outer iteration. Each outer iteration starts a fresh optimizer with constant rates,
+  so its first 25 iterations repeat the 25-iteration run (a reproducibility check) and its DF
+  curve shows every shorter budget. It starts after the POUnet check only if that ended cleanly;
+  output `results/inverse_full_20261208_proximal_nested_outer100/`.
