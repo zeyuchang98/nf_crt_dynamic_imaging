@@ -36,6 +36,7 @@ conclusions stay in [PROGRESS.md](../PROGRESS.md), which links here.
 | [inverse_nested_sqgrad_20261129](inverse_nested_sqgrad_20261129/) | 2026-11-30 | the four runs and proximal nested with ProxNF's squared-gradient penalty (1e4); timings of that architecture | frames, per-frame curves, evaluation JSON and curves, timings JSON |
 | [inverse_pou_nopenalty_20261130](inverse_pou_nopenalty_20261130/) | 2026-11-30 | the five runs and proximal POUnet without a penalty (representation x penalty) | frames, per-frame curves, evaluation JSON and curves |
 | [inverse_pou_vs_nested_20261201](inverse_pou_vs_nested_20261201/) | 2026-12-01 | POUnet against nested in two pairs: with ProxNF's penalty (1e4) and without | frames, per-frame curves, evaluation curves per pair |
+| [inverse_artery_points_20261208](inverse_artery_points_20261208/) | 2026-12-08 | the same two pairs at one pixel per artery segment (seven pixels, METRICS.md 3.10) | curves, curve RRMSE JSON |
 
 The rank selection of the 2026-10-14 baseline comparison,
 [results/baselines_20261014_8k_selection.json](../results/baselines_20261014_8k_selection.json),

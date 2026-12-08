@@ -336,8 +336,11 @@ $$
   breathing motion, but lies in its region at every phase, so its truth curve has no
   partial volume and no frames outside the region. On the whole z = 100 series the pixels
   (row y, column x) are core (195, 121), shell (186, 118) and artery (129, 148), at depths
-  3.0, 1.4 and 1.4 pixels. The artery's truth stays within about 3% of its pre-injection
-  level after injection, so its curve RRMSE mostly measures the static level.
+  3.0, 1.4 and 1.4 pixels. The artery's truth stays within about 6% of its pre-injection
+  level after injection (about -6% at 40-50 s, +2% after 100 s), so its curve RRMSE mostly
+  measures the static level. That pixel lies 7.7 mm below the body outline, where the
+  phantom's p0 falls as contrast enters (Section 3.10); the shallower artery segments rise
+  1.4-1.7 times.
 - **Lesion LAC RRMSE** of Section 3.6 (whole lesion, shell, core) on all scored frames.
 - Curves are saved and plotted in raw p0 units; the RRMSEs do not depend on the scale.
   ProxNF itself scores only the lesion LAC (relative L2), with a binary per-frame lesion
@@ -360,6 +363,32 @@ means). The window chosen by the user is $[-36, 150]$ s on the z = 100 series: t
 pre-injection baseline from the series start, the wash-in, and the lesion peaks (97-103 s
 in the truth) with the start of the washout; 3,721 frames. The script checks that the same
 code over all frames reproduces the saved whole-series scores.
+
+### 3.10 2D inverse runs: one pixel per artery segment
+
+Agreed with the user on 2026-12-08 (all seven segments of the z = 100 slice) as curves next
+to the artery pixel of Section 3.8, which stays the recorded artery score; implemented in
+[evaluation/inverse_artery_points.py](evaluation/inverse_artery_points.py). Reason: only one
+artery segment of the slice has a pixel inside it at every phase, 7.7 mm deep, and there the
+phantom's $p_0=\mu_a\Phi(\mu_a)$ (fluence recomputed for each frame) dips below its
+pre-injection level at the AIF peak while $\mu_a$ rises (PROGRESS.md, 2026-12-07/08).
+
+- **Segments:** connected pieces (4-connected) of the pixels with artery indicator above 0 at
+  some phase of the scored frames, after a one-pixel dilation that joins a moving vessel's
+  pieces.
+- **Pixel of a segment:** the highest mean indicator over the phases, $\bar w(r)=\frac1P\sum_p w(r,p)$
+  (the time-averaged partial volume, phases being equally frequent); ties go to the most phases
+  wholly inside ($w=1$), then to the largest worst-phase depth inside as in Section 3.8, then to
+  row-major order. The pixel need not lie in the artery at every phase, so its truth curve
+  mixes vessel and tissue as the vessel moves (on z = 100 the mean indicators are 0.15-1.00).
+- **Names:** A, B, ... from the shallowest, by the distance (mm) to the body outline, the
+  filled support ($p_0>10^{-4}\max p_0$) of the first breath's mean truth.
+- **Score:** the curve RRMSE of Section 3.8 over all frames and of Section 3.9 over
+  $[-36, 150]$ s, at every pixel.
+- On z = 100 (row, col; depth; mean indicator; phases wholly inside of 200): A (56, 87), 2.5 mm,
+  0.15, 0; B (196, 94), 3.0 mm, 0.69, 129; C (162, 60), 3.4 mm, 0.32, 39; D (109, 170), 4.4 mm,
+  0.16, 0; E (112, 165), 5.2 mm, 0.75, 92; F (129, 148), 7.7 mm, 1.00, 200 (the Section 3.8
+  pixel); G (117, 145), 8.3 mm, 0.72, 68.
 
 ## 4. Existing evaluation conventions to preserve
 
@@ -447,6 +476,7 @@ version, not adoption of the proposed standardized metric protocol.
 | DCE-MOBY lesion activity curves and LAC RRMSE (Section 3.6) | [moby_lesion_curves.py](evaluation/moby_lesion_curves.py): `curves_for()`, `scores()` | Separate output folder: `lesion_curves.json` (`scores`, `ss_check`), `lesion_curves.npz`, `lesion_curves.png` |
 | 2D inverse runs: SSIM with both ranges, single-pixel curves, lesion LAC (Section 3.8) | [inverse_evaluate.py](evaluation/inverse_evaluate.py): `region_points()`, `render_frames()`, `evaluate_reconstruction()`, `lesion_curves()` | Separate output folder: `inverse_eval.json` (`points`, `runs.RUN.{rrmse, psnr_db, ssim, ssim_proxnf_convention, reconstruction_range, mean_per_frame_ssim, roi, point_curve_rrmse, lesion_lac_rrmse, check_against_saved_metrics}`), `inverse_eval.npz`, `point_curves.png`, `lesion_curves.png`, `per_frame_scores.png` |
 | 2D inverse runs: curve RRMSE over a time window (Section 3.9) | [inverse_window_curves.py](evaluation/inverse_window_curves.py): `window_scores()` | Next to the evaluation it reads: `PREFIX_scores.json` (`window_s`, `frames`, `whole_series`, `window`, `whole_series_check_max_difference`), `PREFIX_point_curves.png`, `PREFIX_lesion_curves.png` |
+| 2D inverse runs: one pixel per artery segment (Section 3.10) | [inverse_artery_points.py](evaluation/inverse_artery_points.py): `artery_segment_points()`, `name_by_depth()` | `PREFIX.json` (`points`, `curve_rrmse`, `window_curve_rrmse`, `check`), `PREFIX.npz`, `PREFIX_curves.png` |
 | DCE-MOBY reference intensity at reference-configuration frames (Section 3.7) | [moby_reference_intensity.py](evaluation/moby_reference_intensity.py): `configuration_deviation()`, `reference_frames()`, `reference_intensity_scores()` | Separate output folder: `reference_intensity.json` (`qualifying_phases`, `frames`, `scores.RUN.{full_grid,roi}`; `rrmse`, `psnr_db`, `ssim_mean_of_frames`, per-frame lists) |
 
 `motion_scores()` uses one scalar pixel spacing and is currently used on isotropic

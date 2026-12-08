@@ -1,0 +1,12 @@
+Points: {'A': (56, 87, 2.55, 0.15, 0), 'B': (196, 94, 3.0, 0.69, 129), 'C': (162, 60, 3.42, 0.32, 39), 'D': (109, 170, 4.37, 0.16, 0), 'E': (112, 165, 5.18, 0.75, 92), 'F': (129, 148, 7.67, 1.0, 200), 'G': (117, 145, 8.25, 0.72, 68)}
+inverse_full_20261125_proximal_pou_time1: rendered in 3 s
+inverse_full_20261129_proximal_nested_sqgrad: rendered in 1 s
+Check against motion_static/comparisons/inverse_pou_vs_nested_20261201/with_penalty_eval {'point': 'F', 'pixel': [129, 148], 'max_relative_difference': {'Object': 3.1471608283688135e-08, 'inverse_full_20261125_proximal_pou_time1': 0.0, 'inverse_full_20261129_proximal_nested_sqgrad': 0.0}}
+A: inverse_full_20261125_proximal_pou_time1 85.80% / 85.87%, inverse_full_20261129_proximal_nested_sqgrad 85.54% / 85.54%
+B: inverse_full_20261125_proximal_pou_time1 77.47% / 77.42%, inverse_full_20261129_proximal_nested_sqgrad 73.47% / 73.70%
+C: inverse_full_20261125_proximal_pou_time1 92.57% / 92.55%, inverse_full_20261129_proximal_nested_sqgrad 91.70% / 91.74%
+D: inverse_full_20261125_proximal_pou_time1 81.61% / 81.60%, inverse_full_20261129_proximal_nested_sqgrad 80.85% / 80.60%
+E: inverse_full_20261125_proximal_pou_time1 91.36% / 91.39%, inverse_full_20261129_proximal_nested_sqgrad 90.80% / 90.74%
+F: inverse_full_20261125_proximal_pou_time1 55.47% / 55.25%, inverse_full_20261129_proximal_nested_sqgrad 49.41% / 48.28%
+G: inverse_full_20261125_proximal_pou_time1 85.43% / 85.56%, inverse_full_20261129_proximal_nested_sqgrad 84.53% / 84.12%
+wrote motion_static/comparisons/inverse_artery_points_20261208/with_penalty_curves.png motion_static/comparisons/inverse_artery_points_20261208/with_penalty.json motion_static/comparisons/inverse_artery_points_20261208/with_penalty.npz

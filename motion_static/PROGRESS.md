@@ -1,6 +1,6 @@
 # Motion and Intensity Separation: Current Progress
 
-Last updated: 2026-12-01.
+Last updated: 2026-12-08.
 
 ## Current status (2026-11-18; 2D items from 2026-10-30)
 
@@ -3759,3 +3759,86 @@ by the user ("跑，先做 window 检查").
   - Not tested: why the split is off by about 9% at the artery (candidates: the small vessel,
     blurred by both models; shared hash parameters; 10 views per frame), and whether an explicit
     constant component or normalized a_k would remove the effect.
+
+### Artery pixel diagnosis and artery segment points (2026-12-07/08)
+
+Raised by the user (2026-12-07): the advisor said a pixel truly in the artery should not have a
+curve below its pre-injection brightness, but the artery pixel of METRICS.md 3.8 (row 129,
+col 148) dips about 6% at the AIF peak. Diagnosis on the truth only (scratch analyses, scripts
+not kept in the repo; z = 100 slice file):
+- The pixel is in the artery: indicator 1 at all 200 phases, pre-injection p0 0.10 (about 25
+  times the tissue around it). The 3.8 rule (inside at every phase, deepest) has 8 candidates,
+  all in this one vessel, the only artery segment of the slice wide enough; it lies 7.7 mm below
+  the body outline.
+- Its truth, relative to the same phase before injection: +2.4% at most (15 s), 0.940 at
+  42-44 s (the AIF peak), about 1.02 after 100 s. Rise and washout agree within about 0.01 at
+  equal contrast levels of the shallow arteries (no hysteresis), so it is not a delayed or venous
+  curve.
+- Enhancement at 42-44 s against the same phase before injection, tissue outside the artery
+  and lesion, median per 1 mm of depth: 1.92 (0-1 mm), 1.79, 1.65, 1.53, 1.41, 1.31 (5-6 mm),
+  1.20, 1.10 (7-8 mm), 1.08, 1.01, 0.91 (10-11 mm), 0.90 (11-12 mm). Shallow arteries (2-3 mm)
+  rise 1.5-1.7 times and peak at 42-44 s.
+- The phantom's generator (precise-lab/dce-moby4d, `pipeline2/run_optical_model.py`, read as
+  data) recomputes the fluence for each frame by a diffusion solve with that frame's mu_a(t) and
+  stores p0 = mu_a * fluence, the light entering from 20 slits around the body. As contrast
+  raises mu_a everywhere, less light reaches depth; below about 9 mm the fluence drop outweighs
+  the local rise of mu_a. This explanation is inferred: the file stores only p0, so mu_a(t) and
+  the fluence at the pixel were not separated.
+- So the advisor's criterion holds for mu_a (concentration) and for p0 near the surface, not for
+  p0 at depth in this phantom.
+
+Artery segment points (2026-12-08). The user chose to use all seven artery segments of the slice
+("都用上"), one fixed pixel each, and asked for the time-activity curves of POUnet against
+ComposedHash (nested) at all of them. Rule in METRICS.md 3.10 (highest mean indicator per
+segment; names A-G by depth); the 3.8 artery pixel stays the recorded artery score and is F.
+Tool `evaluation/inverse_artery_points.py` (renders each run at the seven pixels only, 1-3 s per
+run; tests `tests/test_inverse_artery_points.py`), output
+`comparisons/inverse_artery_points_20261208/`. Check: at F both pairs reproduce the saved
+`inverse_evaluate` curves exactly (relative difference 0; truth 3e-8).
+
+| Point | (row, col) | Depth | Mean indicator | Wholly inside | Truth 40-50 s / before (same phase) |
+|---|---|---:|---:|---:|---:|
+| A | (56, 87) | 2.5 mm | 0.15 | 0/200 | 1.64 |
+| B | (196, 94) | 3.0 mm | 0.69 | 129/200 | 1.52 |
+| C | (162, 60) | 3.4 mm | 0.32 | 39/200 | 1.59 |
+| D | (109, 170) | 4.4 mm | 0.16 | 0/200 | 1.44 |
+| E | (112, 165) | 5.2 mm | 0.75 | 92/200 | 1.37 |
+| F | (129, 148) | 7.7 mm | 1.00 | 200/200 | 0.94 |
+| G | (117, 145) | 8.3 mm | 0.72 | 68/200 | 1.01 |
+
+Curve RRMSE, whole series / -36 to 150 s (bold: the better of each pair):
+
+| Point | POUnet, 1e4 | nested, 1e4 | POUnet, no penalty | nested, no penalty |
+|---|---|---|---|---|
+| A | 85.8 / 85.9% | **85.5 / 85.5%** | 72.1 / 72.2% | **69.1 / 69.9%** |
+| B | 77.5 / 77.4% | **73.5 / 73.7%** | 52.8 / 52.7% | **48.1 / 48.4%** |
+| C | 92.6 / 92.6% | **91.7 / 91.7%** | 79.2 / 79.2% | **77.3 / 78.0%** |
+| D | 81.6 / 81.6% | **80.8 / 80.6%** | **59.6 / 59.4%** | 62.0 / 62.4% |
+| E | 91.4 / 91.4% | **90.8 / 90.7%** | **50.5 / 50.6%** | 59.3 / 59.8% |
+| F | 55.5 / 55.3% | **49.4 / 48.3%** | 6.3 / **6.1%** | **4.2** / 7.9% |
+| G | 85.4 / 85.6% | **84.5 / 84.1%** | **37.0 / 36.5%** | 45.7 / 44.4% |
+
+Observations (facts of these runs):
+- At A-E and G the truth swings with each breath between tissue and vessel level (for B 0.008
+  to 0.226 raw p0 before injection), because the 1-2 pixel vessels move in and out of the fixed
+  pixel. Neither model follows this swing at any of these pixels; both reconstruct a level
+  between the two. The truth's own mean over one breath, as a reconstruction, would score
+  70.5 / 51.9 / 75.8 / 56.1 / 35.5 / 27.5% at A / B / C / D / E / G (F 0.4%), so most of the
+  37-93% RRMSE there is the missing breathing swing and the vessels' lowered level, not the time
+  course.
+- The relative time course is reproduced at the shallow pixels: mean over 40-50 s divided by the
+  pre-injection mean, truth / POUnet / nested without a penalty: A 1.70 / 1.68 / 1.53, B 1.52 /
+  1.47 / 1.44, C 1.64 / 1.57 / 1.43, D 1.45 / 1.42 / 1.44, E 1.37 / 1.38 / 1.31; with the
+  penalty: A 1.70 / 1.73 / 1.70, B 1.52 / 1.53 / 1.45, C 1.64 / 1.65 / 1.58, D 1.45 / 1.56 / 1.55,
+  E 1.37 / 1.45 / 1.38. Both models rise and peak with the truth (about 43 s).
+- At the deep pixels nested rises where the truth does not: F 0.94 truth against 0.97 POUnet and
+  1.11 nested (no penalty), 1.00 and 1.09 (penalty); G 1.01 against 1.05 and 1.19, 1.09 and 1.13
+  (the 2026-12-03 diagnosis at F).
+- Pre-injection mean level against the truth's at A-E and G: with the squared-gradient penalty
+  10-37% for both models (B 0.33 POUnet / 0.37 nested, E 0.10 / 0.11), so the penalty nearly
+  removes these vessels; without it 61-91% for POUnet and 48-83% for nested. At F: 0.44 / 0.48
+  with the penalty, 1.05 / 0.98 without.
+- Not done: replacing the 3.8 artery pixel in `inverse_evaluate.py`; a motion-following
+  (partial-volume weighted) artery curve per segment, which would remove the breathing swing at
+  A-E and G; the bright vessels without an artery indicator (e.g. row 118, col 138, 16 pixels),
+  probably veins, are not evaluated.

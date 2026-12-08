@@ -1,0 +1,191 @@
+{
+  "definitions": {
+    "points": "Single-pixel time-activity curves of 2D inverse reconstructions at one pixel per artery segment.\n\nThe slice's artery indicator splits into segments: connected pieces (4-connected, after a\none-pixel dilation that joins a vessel's pieces across phases) of the pixels inside the artery\nat some respiratory phase. Each segment gets one fixed pixel: the highest mean indicator over\nthe window's phases (time-averaged partial volume), ties broken by the number of phases wholly\ninside (indicator 1), then by the worst-phase depth inside (as inverse_evaluate.deepest_inside_pixel),\nthen row-major order. Unlike METRICS.md 3.8, the pixel need not be inside at every phase: only one\nsegment of the z = 100 slice has such a pixel, 7.7 mm deep, where the truth dips below its\npre-injection level at the AIF peak (PROGRESS.md, artery pixel diagnosis, 2026-12-08). Points are\nnamed A, B, ... from the shallowest, by depth below the body outline (filled support of the first\nbreath's mean truth). Curve RRMSE = ||c - c_truth||_2 / ||c_truth||_2 over all frames and over the\nframes start <= t <= end (METRICS.md 3.8, 3.9). Each run is rendered at these pixels only.",
+    "units": "raw p0 (normalized values times intensity_scale_value)",
+    "left_column": "mean over one respiratory period for display; RRMSEs use every frame"
+  },
+  "points": {
+    "A": {
+      "row": 56,
+      "col": 87,
+      "segment": 1,
+      "segment_pixels": 19,
+      "mean_indicator": 0.15357151627540588,
+      "phases_wholly_inside": 0,
+      "depth_inside_px": 0.0,
+      "depth_mm": 2.5455844122715714,
+      "x_mm": 13.125000000000002,
+      "y_mm": 8.475000000000001
+    },
+    "B": {
+      "row": 196,
+      "col": 94,
+      "segment": 7,
+      "segment_pixels": 26,
+      "mean_indicator": 0.6857143640518188,
+      "phases_wholly_inside": 129,
+      "depth_inside_px": 0.0,
+      "depth_mm": 3.0000000000000004,
+      "x_mm": 14.175000000000002,
+      "y_mm": 29.475000000000005
+    },
+    "C": {
+      "row": 162,
+      "col": 60,
+      "segment": 6,
+      "segment_pixels": 7,
+      "mean_indicator": 0.3199999928474426,
+      "phases_wholly_inside": 39,
+      "depth_inside_px": 0.0,
+      "depth_mm": 3.4205262752974144,
+      "x_mm": 9.075000000000001,
+      "y_mm": 24.375000000000004
+    },
+    "D": {
+      "row": 109,
+      "col": 170,
+      "segment": 2,
+      "segment_pixels": 4,
+      "mean_indicator": 0.15500015020370483,
+      "phases_wholly_inside": 0,
+      "depth_inside_px": 0.0,
+      "depth_mm": 4.368065933568311,
+      "x_mm": 25.575000000000003,
+      "y_mm": 16.425
+    },
+    "E": {
+      "row": 112,
+      "col": 165,
+      "segment": 3,
+      "segment_pixels": 2,
+      "mean_indicator": 0.7514286637306213,
+      "phases_wholly_inside": 92,
+      "depth_inside_px": 0.0,
+      "depth_mm": 5.178802950489621,
+      "x_mm": 24.825000000000003,
+      "y_mm": 16.875000000000004
+    },
+    "F": {
+      "row": 129,
+      "col": 148,
+      "segment": 5,
+      "segment_pixels": 22,
+      "mean_indicator": 1.0,
+      "phases_wholly_inside": 200,
+      "depth_inside_px": 1.4142135623730951,
+      "depth_mm": 7.673493337457199,
+      "x_mm": 22.275000000000002,
+      "y_mm": 19.425000000000004
+    },
+    "G": {
+      "row": 117,
+      "col": 145,
+      "segment": 4,
+      "segment_pixels": 9,
+      "mean_indicator": 0.7249998450279236,
+      "phases_wholly_inside": 68,
+      "depth_inside_px": 0.0,
+      "depth_mm": 8.250000000000002,
+      "x_mm": 21.825000000000003,
+      "y_mm": 17.625000000000004
+    }
+  },
+  "window_seconds": [
+    -36.0,
+    150.0
+  ],
+  "window_frames": 3721,
+  "data": {
+    "file": "/Users/zeyuchang/Data/dce-moby/moby_z100.h5",
+    "first_frame": 0,
+    "cycles": 288,
+    "frames_per_cycle": 50,
+    "intensity_scale": "global_maximum",
+    "intensity_scale_value": 0.4503569006919861,
+    "z_index": 100,
+    "spacing_mm": 0.15000000000000002,
+    "sha256": "89958d215bf241eb14e2ecfdf83f313bbfea3a8a06da16e5f6ccca974d1359da"
+  },
+  "device": "mps",
+  "code_commit": "71e0bd6a91c204472e5bd8c27bf9cde1f7cb15f5",
+  "labels": {
+    "inverse_full_20261125_proximal_pou_time1": "POUnet, penalty 1e4",
+    "inverse_full_20261129_proximal_nested_sqgrad": "ComposedHash (nested), penalty 1e4"
+  },
+  "render_seconds": {
+    "inverse_full_20261125_proximal_pou_time1": 2.8107808339991607,
+    "inverse_full_20261129_proximal_nested_sqgrad": 0.834665792004671
+  },
+  "curve_rrmse": {
+    "A": {
+      "inverse_full_20261125_proximal_pou_time1": 0.8580357431023848,
+      "inverse_full_20261129_proximal_nested_sqgrad": 0.8554215360674662
+    },
+    "B": {
+      "inverse_full_20261125_proximal_pou_time1": 0.7746894941901015,
+      "inverse_full_20261129_proximal_nested_sqgrad": 0.7346956721311177
+    },
+    "C": {
+      "inverse_full_20261125_proximal_pou_time1": 0.9257024336156315,
+      "inverse_full_20261129_proximal_nested_sqgrad": 0.9169718876140598
+    },
+    "D": {
+      "inverse_full_20261125_proximal_pou_time1": 0.816147568462916,
+      "inverse_full_20261129_proximal_nested_sqgrad": 0.8084962147580006
+    },
+    "E": {
+      "inverse_full_20261125_proximal_pou_time1": 0.9136329824970514,
+      "inverse_full_20261129_proximal_nested_sqgrad": 0.9080400767099941
+    },
+    "F": {
+      "inverse_full_20261125_proximal_pou_time1": 0.5547165755413717,
+      "inverse_full_20261129_proximal_nested_sqgrad": 0.4940636111136314
+    },
+    "G": {
+      "inverse_full_20261125_proximal_pou_time1": 0.8542648413252129,
+      "inverse_full_20261129_proximal_nested_sqgrad": 0.8453391608399475
+    }
+  },
+  "window_curve_rrmse": {
+    "A": {
+      "inverse_full_20261125_proximal_pou_time1": 0.8587458993592355,
+      "inverse_full_20261129_proximal_nested_sqgrad": 0.8553580985750087
+    },
+    "B": {
+      "inverse_full_20261125_proximal_pou_time1": 0.7742361882946289,
+      "inverse_full_20261129_proximal_nested_sqgrad": 0.7369696182202444
+    },
+    "C": {
+      "inverse_full_20261125_proximal_pou_time1": 0.9255282167540096,
+      "inverse_full_20261129_proximal_nested_sqgrad": 0.9173641668567128
+    },
+    "D": {
+      "inverse_full_20261125_proximal_pou_time1": 0.8160208063601543,
+      "inverse_full_20261129_proximal_nested_sqgrad": 0.8060396264639789
+    },
+    "E": {
+      "inverse_full_20261125_proximal_pou_time1": 0.9138706196223151,
+      "inverse_full_20261129_proximal_nested_sqgrad": 0.9074371993674364
+    },
+    "F": {
+      "inverse_full_20261125_proximal_pou_time1": 0.5525461886966991,
+      "inverse_full_20261129_proximal_nested_sqgrad": 0.4827773629219921
+    },
+    "G": {
+      "inverse_full_20261125_proximal_pou_time1": 0.8555905524766431,
+      "inverse_full_20261129_proximal_nested_sqgrad": 0.8412071465933516
+    }
+  },
+  "check": {
+    "point": "F",
+    "pixel": [
+      129,
+      148
+    ],
+    "max_relative_difference": {
+      "Object": 3.1471608283688135e-08,
+      "inverse_full_20261125_proximal_pou_time1": 0.0,
+      "inverse_full_20261129_proximal_nested_sqgrad": 0.0
+    }
+  }
+}
