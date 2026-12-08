@@ -3786,6 +3786,20 @@ not kept in the repo; z = 100 slice file):
   the fluence at the pixel were not separated.
 - So the advisor's criterion holds for mu_a (concentration) and for p0 near the surface, not for
   p0 at depth in this phantom.
+- Why F (129, 148) in particular dips (2026-12-08, the user: "就是F不太对"). In the generator
+  (`moby/femPhantom.py`, `moby/pkModel.py`, read as data) an artery voxel has
+  mu_a(t) = alpha + beta * AIF(t) (blood fraction 1, ICG; AIF 0 before 0 s, peak 1.18e-5 M at
+  43 s), so mu_a at F rises with the AIF. Fluence-free check: tissue 2-4 px outside each
+  vessel shares the pixel's fluence (diffusion length about 5 mm), so pixel / ring enhancement
+  at 40-50 s is about mu_a(artery) / mu_a(tissue). It is 0.98-1.04 at A-E and G and 0.937 at F;
+  the ring around F itself is at 1.004 (the deep fluence drop). Inside F's vessel (4 x 4 px,
+  the widest artery of the slice, all 8 pixels wholly inside at every phase) the enhancement
+  falls across the vessel away from the surface: column 149 (nearer the surface) 1.00-1.02,
+  column 148 0.94-0.96, column 147 0.92-0.94, 6-8% over 0.3 mm where tissue changes about 1.5%.
+  The column-149 pixels never fall below their pre-injection level (breath mean at least
+  1.001). Inferred: the vessel shadows its own far side, more so as its blood absorption
+  doubles, and the 3.8 rule (deepest inside) picks a pixel in that shadow. Even the near side
+  stays flat (1.00-1.05), so no pixel of this vessel gives an AIF-like curve.
 
 Artery segment points (2026-12-08). The user chose to use all seven artery segments of the slice
 ("都用上"), one fixed pixel each, and asked for the time-activity curves of POUnet against
