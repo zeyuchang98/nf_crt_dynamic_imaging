@@ -3899,10 +3899,32 @@ hyperparameters are stated without a selection rule). The truth stays out of eve
   one psi step takes 8.8 ms at 10^4 points and 106 ms at 10^5 (the paper's 10,000 x 10^5 would
   take about 37 h), so about 1.1 h and 3.9 h. Started 2026-12-08 14:36 CST, one after the other,
   detached; outputs `results/inverse_full_20261208_proximal_pou_time1_nopenalty_psi{1000,10000}/`.
-- Nested convergence check (queued, agreed 2026-12-08): `experiments/inverse/full_proximal_nested_outer100.json`
-  (commit 2d4190a) is `full_proximal_nested.json` with 100 outer iterations instead of 25 (300
-  inner steps of 16,384 points, rates 0.01 / 0.001, the same warm start), about 31 h on MPS at
-  1,100 s per outer iteration. Each outer iteration starts a fresh optimizer with constant rates,
-  so its first 25 iterations repeat the 25-iteration run (a reproducibility check) and its DF
-  curve shows every shorter budget. It starts after the POUnet check only if that ended cleanly;
-  output `results/inverse_full_20261208_proximal_nested_outer100/`.
+  - 1,000 psi steps: done (1.20 h, 14:36-15:51). Final all-frame DF 1.103 against 1.133 with 100
+    steps; all-frame RRMSE 42.0% against 41.3%, SSIM 0.974. DF before the outer iteration at
+    outer 25 / 50 / 100 / 125: 1.168 / 1.146 / 1.116 / 1.105 (100 steps: 1.171 / 1.158 / 1.141 /
+    1.133). Monitor truth RRMSE lowest 40.0% at outer 25, 42.2% at the end (100 steps: 40.0% at
+    outer 34, 41.2%). More psi steps fit the data better while DF is still above 1 and the truth
+    error rises further. 10,000 steps running (from 15:51).
+- Nested convergence check with every frame per outer iteration (100 outer iterations,
+  `experiments/inverse/full_proximal_nested_outer100.json`, commit 2d4190a, about 31 h): queued,
+  then cancelled before it started (2026-12-08 15:40) when the user chose to try frame subsets
+  first. The config stays for later.
+- Frame subsets (asked by the user 2026-12-08, as the ProxNF paper; nested spends about 1,040 of
+  its 1,100 s per outer iteration rendering all 14,401 frames for the gradient step). Chosen by
+  the user: J of K frames drawn anew every outer iteration without replacement (the paper's text;
+  the code cycles nB fixed subsets), and ProxNF's code for the other frames (gradient zero there,
+  the model before the iteration as their proximal target). `inverse.frames_per_outer`, commit
+  29c2f47 (inverse/proximal.py docstring); refused with a penalty until the weight rule per outer
+  iteration is decided (the code divides its weight by nB). Validated: 238 tests pass (6 new or
+  extended); with every frame the new code gives HEAD's histories exactly (nested; POUnet with CG
+  and a penalty), and the final nested parameters differ by at most 3e-11, as two runs of HEAD do
+  (CPU hash-table backward).
+  - Queued after the POUnet check (only if it ends cleanly): a window check, check C's inputs with
+    J = 38 of 151 frames and 100 outer iterations (`experiments/inverse/window_proximal_nested_subsets.json`,
+    25 passes over the frames as check C's 25 outer iterations), then, only if it ends cleanly, the
+    whole series with J = 3,600 of 14,401 and 100 outer iterations (`full_proximal_nested_subsets.json`,
+    25 passes as `inverse_full_20261119_proximal_nested`; estimated 8-9 h). Both keep 300 inner steps
+    per outer iteration, so they take 4 times the inner steps per pass (about 9 s per outer
+    iteration). To compare: DF against passes with the full-frame runs, and the final all-frame DF.
+    Outputs `results/inverse_window_check_20261208_nested_subsets/`,
+    `results/inverse_full_20261208_proximal_nested_subsets/`.
