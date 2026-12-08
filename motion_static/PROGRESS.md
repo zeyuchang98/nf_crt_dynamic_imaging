@@ -112,7 +112,10 @@ at the end of this file.
   without a penalty; its truth RRMSE rises during training as POUnet's does. 2026-11-30:
   proximal POUnet without a penalty (time -1..1) scores 41.3% (final DF 1.133, 0.84 h), so of
   the 12.7-point gap from the ProxNF baseline to nested, dropping the penalty gives 8.0 points
-  and the representation 4.7 (last section).
+  and the representation 4.7 (its section). 2026-12-08: penalty tuning by Morozov's
+  discrepancy principle agreed with the user (local convergence checks without a penalty
+  first, then the weight sweeps on Vista, later also in 3D); the POUnet convergence check is
+  running (last section).
 - **Open, to decide with the user:** more spatial compression
   for 3D (Umberto, 2026-10-25: e.g. hash-table size); the NF budget under protocol A;
   POUnet as a later baseline.
@@ -3856,3 +3859,43 @@ Observations (facts of these runs):
   (partial-volume weighted) artery curve per segment, which would remove the breathing swing at
   A-E and G; the bright vessels without an artery indicator (e.g. row 118, col 138, 16 pixels),
   probably veins, are not evaluated.
+
+### Penalty tuning by Morozov's discrepancy principle (2026-12-08): plan agreed, POUnet convergence check running
+
+Asked by the user: tune the penalty (and the other hyperparameters) for a fair comparison. The
+advisor suggested Morozov's discrepancy principle, the rule of both of Lozenski's papers (ProxNF,
+arXiv 2403.03860 v3, Section IV-C: "Regularization weights for all reconstructions were chosen
+using Morozov's discrepancy principle"; no weight values are given, and the other
+hyperparameters are stated without a selection rule). The truth stays out of every choice.
+- Why it cannot be applied to the existing runs: on the whole series every run ends above DF 1
+  (POUnet 1e4 1.229, nested 1e4 1.212, POUnet 0 1.133, nested 0 1.126), so the rule would pick
+  w = 0 from any grid; 1e4 was chosen on the window (check B; the DF = 1 crossing lies between
+  3e3 and 1e4) and does not meet the rule on the whole series. The rule also needs each weight
+  solved to convergence.
+- Convergence in the saved records (`loss.csv`, `inner_loss.csv`): both no-penalty runs still
+  lower DF at their last outer iteration (nested about 0.0015 per iteration, POUnet about
+  0.0002); nested's monitor RRMSE still falls (36.5%), POUnet's rises after outer 31 (40.0% to
+  41.2%) while its DF is still 1.14. The 1e4 runs' objectives have flattened (POUnet 0.651 to
+  0.647 over outer 62-125) while their DF rises. Within each outer iteration POUnet's 100 psi
+  steps (rate 1e-5, 10^4 points) change the inner loss by less than 1% (mean of the last tenth
+  over the first: 0.99-1.01), so psi barely moves and only C (CG) changes; nested's 300 inner
+  steps lower it by 20-30% in their first half, then flatten. The ProxNF paper's text gives
+  10,000 psi iterations of 10^5 points per outer step; our runs follow its public code (100 of
+  10^4, recorded above as ambiguous).
+- Plan agreed (2026-12-08):
+  1. Local convergence checks without a penalty, POUnet first (only psi's inner steps change),
+     then nested (settings still to be agreed). Judged without the truth: final DF (= 2J at
+     w = 0), its trend, and the inner loss within each outer step; truth RRMSE is monitored only.
+  2. The solver settings found there are then fixed per model, and Morozov runs on Vista: a
+     log-spaced weight grid per model, each weight from the same warm start and solved to
+     convergence, the weight where DF crosses 1 (interpolated), and a final run at that weight.
+     If DF at w = 0 stays above 1 after convergence, the rule gives w = 0. The same rule is to be
+     used later in 3D.
+  3. Main comparison: each model at its own Morozov weight; the same-weight pairs (1e4 and 0)
+     stay as ablations.
+- POUnet convergence check (running): `experiments/inverse/full_proximal_pou_time1_nopenalty_psi{1000,10000}.json`
+  (commit 523ce85) are `full_proximal_pou_time1_nopenalty.json` with 1,000 and 10,000 psi steps
+  per outer iteration (125 outer iterations, batch 10^4, rate 1e-5, the same warm start). On MPS
+  one psi step takes 8.8 ms at 10^4 points and 106 ms at 10^5 (the paper's 10,000 x 10^5 would
+  take about 37 h), so about 1.1 h and 3.9 h. Started 2026-12-08 14:36 CST, one after the other,
+  detached; outputs `results/inverse_full_20261208_proximal_pou_time1_nopenalty_psi{1000,10000}/`.
