@@ -116,8 +116,9 @@ at the end of this file.
   discrepancy principle agreed with the user (local convergence checks without a penalty
   first, then the weight sweeps on Vista, later also in 3D). POUnet convergence check done:
   1,000 / 10,000 psi steps per outer iteration end at DF 1.103 / 1.084 (RRMSE 42.0% / 42.8%),
-  still falling and above 1 after 125 outer iterations; nested frame-subset runs follow (last
-  section).
+  still falling and above 1 after 125 outer iterations. Nested with 1/4 random frames per outer
+  iteration on the window: DF 0.907 after 25 passes (every frame: 1.024), RRMSE 45.2% (43.6%);
+  the whole-series subset run is running (last section).
 - **Open, to decide with the user:** more spatial compression
   for 3D (Umberto, 2026-10-25: e.g. hash-table size); the NF budget under protocol A;
   POUnet as a later baseline.
@@ -3953,3 +3954,29 @@ hyperparameters are stated without a selection rule). The truth stays out of eve
     iteration). To compare: DF against passes with the full-frame runs, and the final all-frame DF.
     Outputs `results/inverse_window_check_20261208_nested_subsets/`,
     `results/inverse_full_20261208_proximal_nested_subsets/`.
+  - Window check: done (51 min, 21:43-22:34, exit 0). Monitor DF (all 151 frames) after the
+    outer iteration, check C (every frame) against the subset run at equal passes over the
+    frames (C outer p, subset outer 4p):
+
+    | Passes | 1 | 5 | 10 | 15 | 20 | 25 |
+    |---|---|---|---|---|---|---|
+    | Check C, DF | 1.178 | 1.128 | 1.095 | 1.065 | 1.039 | 1.024 |
+    | Subsets, DF | 1.168 | 1.077 | 1.023 | 0.980 | 0.944 | 0.907 |
+    | Check C, monitor RRMSE | 45.0% | 44.4% | 44.0% | 43.8% | 43.7% | 43.6% |
+    | Subsets, monitor RRMSE | 44.9% | 44.3% | 44.1% | 44.0% | 44.4% | 45.2% |
+
+    - Final all-frame DF 0.907 against 1.024; all-frame RRMSE 45.2% against 43.6%, SSIM 0.947
+      against 0.957. The subset run falls below DF 1 at outer 51 (12.75 passes) and keeps
+      falling; its monitor RRMSE is lowest (43.9%) at outer 62 and rises after it (check C:
+      lowest 43.6% at outer 19, 43.6% at the end).
+    - At equal passes the subset run has 4 times the inner steps. At equal inner steps (subset
+      outer 25, 6.25 passes, against C outer 25) its DF is 1.063 against 1.024.
+    - Training time: 2,918 s against 780 s. On the window rendering is cheap and the inner steps
+      dominate (100 x 300 against 25 x 300).
+    - Each frame was drawn 9 to 36 times in 100 outer iterations (mean 25.2;
+      `outer_frames.npy`).
+    - The warm start's NF fit is not bitwise the same as check C's (fit MSE at step 1,000 2.146e-5
+      against 2.133e-5; cause not examined), so the two runs start at DF 1.226 and 1.235.
+    - For Morozov: without a penalty, the nested model reaches DF below 1 on the window, so a
+      crossing exists there; whether it does on the whole series is open.
+  - Whole series: started 2026-12-08 22:34 CST (estimated 8-9 h).
