@@ -14,10 +14,11 @@
     and [nested](../../results/inverse_full_20261119_proximal_nested/).
 - **Points:** METRICS.md 3.10. Seven artery segments, one pixel each, named A-G from the
   shallowest; F is the 3.8 artery pixel. Only F lies in the artery at every phase; the others
-  are 1-2 pixel vessels that move in and out of their pixel with each breath, so their truth
-  curves swing between tissue and vessel level every 10 s (right-hand columns).
+  are 1-2 pixel vessels that move in and out of their pixel with each breath (2.5 s; the 200
+  respiratory phases, 10 s, hold four nearly identical breaths), so their truth curves swing
+  between tissue and vessel level every 2.5 s (right-hand columns).
 - **Styles:** as the pair figures (POUnet blue #2a78d6, nested orange #eb6834). Left column:
-  each curve's mean over one breath (200 frames), for display only; right column: every frame
+  each curve's mean over one cycle of the 200 phases (200 frames, 10 s, four breaths), for display only; right column: every frame
   from -36 to 150 s. Legends: curve RRMSE over every frame of the series / of -36 to 150 s.
 - **Made by:** [evaluation/inverse_artery_points.py](../../evaluation/inverse_artery_points.py),
   as committed with these files, on MPS with `--data-file` (sha256 in each JSON). Each run is

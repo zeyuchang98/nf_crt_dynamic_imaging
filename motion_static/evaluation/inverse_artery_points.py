@@ -8,8 +8,8 @@ inside (indicator 1), then by the worst-phase depth inside (as inverse_evaluate.
 then row-major order. Unlike METRICS.md 3.8, the pixel need not be inside at every phase: only one
 segment of the z = 100 slice has such a pixel, 7.7 mm deep, where the truth dips below its
 pre-injection level at the AIF peak (PROGRESS.md, artery pixel diagnosis, 2026-12-08). Points are
-named A, B, ... from the shallowest, by depth below the body outline (filled support of the first
-breath's mean truth). Curve RRMSE = ||c - c_truth||_2 / ||c_truth||_2 over all frames and over the
+named A, B, ... from the shallowest, by depth below the body outline (filled support of the mean
+truth over the first cycle of respiratory phases). Curve RRMSE = ||c - c_truth||_2 / ||c_truth||_2 over all frames and over the
 frames start <= t <= end (METRICS.md 3.8, 3.9). Each run is rendered at these pixels only. Usage:
     python -m motion_static.evaluation.inverse_artery_points --runs RUN [RUN ...] --out PREFIX
         [--labels ...] [--colors ...] [--device mps] [--data-file FILE] [--check-eval EVAL_DIR]
@@ -78,26 +78,27 @@ def render_pixels(model, x, y, rows, cols, times, device):
 
 
 def read_truth(path, frames, rows, cols, period, block=400):
-    """Raw p0 at the pixels, (frames, points), and the first breath's mean image (y, x)."""
+    """Raw p0 at the pixels, (frames, points), and the mean image (y, x) over the first `period` frames."""
     with h5py.File(path, "r") as f:
         p0 = f["p0"]  # (x, y, t)
         values = np.empty((len(frames), len(rows)), np.float64)
         for start in range(frames[0], frames[-1] + 1, block):
             stop = min(start + block, frames[-1] + 1)
             values[start - frames[0]:stop - frames[0]] = p0[:, :, start:stop][cols, rows, :].T
-        first_breath = p0[:, :, frames[0]:frames[0] + period].mean(axis=-1).T
-    return values, first_breath
+        first_cycle = p0[:, :, frames[0]:frames[0] + period].mean(axis=-1).T
+    return values, first_cycle
 
 
 def breath_mean(curve, period):
-    """Mean over one respiratory period centred on each frame (NaN within half a period of the ends)."""
+    """Mean over one cycle of the respiratory phases (`period` frames) centred on each frame, NaN within
+    half a cycle of the ends. On DCE-MOBY a cycle is 200 frames, 10 s, holding four 2.5 s breaths."""
     smooth = np.full(len(curve), np.nan)
     smooth[period // 2:len(curve) - period // 2 + 1] = np.convolve(curve, np.ones(period) / period, mode="valid")
     return smooth
 
 
 def plot_points(path, named, times, curves, whole, window, styles, start, end, period, title):
-    """Rows: points. Left: whole series, mean over one breath; right: start..end, every frame."""
+    """Rows: points. Left: whole series, mean over one phase cycle; right: start..end, every frame."""
     plt = pyplot(path.parent)
     fig, axes = plt.subplots(len(named), 2, figsize=(14, 2.5 * len(named)), squeeze=False,
                              gridspec_kw=dict(width_ratios=[3, 2]), layout="constrained")
@@ -175,8 +176,8 @@ def main(argv=None):
     artery = indicator_maps(data["file"], ["artery"])["artery"][..., np.unique(phases)]
     points = artery_segment_points(artery)
     rows, cols = np.array([p["row"] for p in points]), np.array([p["col"] for p in points])
-    truth, first_breath = read_truth(data["file"], frames, rows, cols, period)
-    body = binary_fill_holes(first_breath > 1e-4 * first_breath.max())
+    truth, first_cycle = read_truth(data["file"], frames, rows, cols, period)
+    body = binary_fill_holes(first_cycle > 1e-4 * first_cycle.max())
     named = name_by_depth(points, distance_transform_edt(body) * spacing[0])
     for point in named.values():
         point.update(x_mm=float(x[point["col"]]), y_mm=float(y[point["row"]]))
@@ -220,7 +221,7 @@ def main(argv=None):
     plot_points(outputs[0], named, times, curves, whole, window, styles, args.start, args.end, period, args.title)
     outputs[1].write_text(json.dumps(dict(
         definitions=dict(points=__doc__.split("Usage:")[0].strip(), units="raw p0 (normalized values times intensity_scale_value)",
-                         left_column="mean over one respiratory period for display; RRMSEs use every frame"),
+                         left_column="mean over one cycle of the respiratory phases (four breaths on DCE-MOBY) for display; RRMSEs use every frame"),
         points=named, window_seconds=[args.start, args.end], window_frames=int(inside.sum()), data=data,
         device=args.device, code_commit=git_commit(), labels={name: styles[name][0] for name in styles},
         render_seconds=render_seconds, curve_rrmse=whole, window_curve_rrmse=window, check=check), indent=2))

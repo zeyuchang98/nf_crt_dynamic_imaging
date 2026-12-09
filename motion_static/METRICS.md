@@ -382,7 +382,8 @@ pre-injection level at the AIF peak while $\mu_a$ rises (PROGRESS.md, 2026-12-07
   row-major order. The pixel need not lie in the artery at every phase, so its truth curve
   mixes vessel and tissue as the vessel moves (on z = 100 the mean indicators are 0.15-1.00).
 - **Names:** A, B, ... from the shallowest, by the distance (mm) to the body outline, the
-  filled support ($p_0>10^{-4}\max p_0$) of the first breath's mean truth.
+  filled support ($p_0>10^{-4}\max p_0$) of the mean truth over the first 200 frames (one cycle of
+  the respiratory phases, four breaths).
 - **Score:** the curve RRMSE of Section 3.8 over all frames and of Section 3.9 over
   $[-36, 150]$ s, at every pixel.
 - On z = 100 (row, col; depth; mean indicator; phases wholly inside of 200): A (56, 87), 2.5 mm,

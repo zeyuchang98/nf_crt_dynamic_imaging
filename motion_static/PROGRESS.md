@@ -3803,7 +3803,7 @@ not kept in the repo; z = 100 slice file):
   the widest artery of the slice, all 8 pixels wholly inside at every phase) the enhancement
   falls across the vessel away from the surface: column 149 (nearer the surface) 1.00-1.02,
   column 148 0.94-0.96, column 147 0.92-0.94, 6-8% over 0.3 mm where tissue changes about 1.5%.
-  The column-149 pixels never fall below their pre-injection level (breath mean at least
+  The column-149 pixels never fall below their pre-injection level (200-frame mean at least
   1.001). Inferred: the vessel shadows its own far side, more so as its blood absorption
   doubles, and the 3.8 rule (deepest inside) picks a pixel in that shadow. Even the near side
   stays flat (1.00-1.05), so no pixel of this vessel gives an AIF-like curve.
@@ -3842,8 +3842,10 @@ Curve RRMSE, whole series / -36 to 150 s (bold: the better of each pair):
 Observations (facts of these runs):
 - At A-E and G the truth swings with each breath between tissue and vessel level (for B 0.008
   to 0.226 raw p0 before injection), because the 1-2 pixel vessels move in and out of the fixed
-  pixel. Neither model follows this swing at any of these pixels; both reconstruct a level
-  between the two. The truth's own mean over one breath, as a reconstruction, would score
+  pixel. The motion repeats every 50 frames (2.5 s, one breath; the 200 phases hold four nearly
+  identical breaths): B's vessel centroid moves between columns 91.6 and 95.0 and rows 195.4 and
+  196.9 in each breath, and B is outside it for about 15 of the 50 frames. Neither model follows this swing at any of these pixels; both reconstruct a level
+  between the two. The truth's own mean over one 200-phase cycle (four breaths), as a reconstruction, would score
   70.5 / 51.9 / 75.8 / 56.1 / 35.5 / 27.5% at A / B / C / D / E / G (F 0.4%), so most of the
   37-93% RRMSE there is the missing breathing swing and the vessels' lowered level, not the time
   course.
