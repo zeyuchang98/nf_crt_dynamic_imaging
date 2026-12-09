@@ -114,8 +114,10 @@ at the end of this file.
   the 12.7-point gap from the ProxNF baseline to nested, dropping the penalty gives 8.0 points
   and the representation 4.7 (its section). 2026-12-08: penalty tuning by Morozov's
   discrepancy principle agreed with the user (local convergence checks without a penalty
-  first, then the weight sweeps on Vista, later also in 3D); the POUnet convergence check is
-  running (last section).
+  first, then the weight sweeps on Vista, later also in 3D). POUnet convergence check done:
+  1,000 / 10,000 psi steps per outer iteration end at DF 1.103 / 1.084 (RRMSE 42.0% / 42.8%),
+  still falling and above 1 after 125 outer iterations; nested frame-subset runs follow (last
+  section).
 - **Open, to decide with the user:** more spatial compression
   for 3D (Umberto, 2026-10-25: e.g. hash-table size); the NF budget under protocol A;
   POUnet as a later baseline.
@@ -3860,7 +3862,7 @@ Observations (facts of these runs):
   A-E and G; the bright vessels without an artery indicator (e.g. row 118, col 138, 16 pixels),
   probably veins, are not evaluated.
 
-### Penalty tuning by Morozov's discrepancy principle (2026-12-08): plan agreed, POUnet convergence check running
+### Penalty tuning by Morozov's discrepancy principle (2026-12-08): plan agreed, POUnet convergence check done
 
 Asked by the user: tune the penalty (and the other hyperparameters) for a fair comparison. The
 advisor suggested Morozov's discrepancy principle, the rule of both of Lozenski's papers (ProxNF,
@@ -3893,18 +3895,41 @@ hyperparameters are stated without a selection rule). The truth stays out of eve
      used later in 3D.
   3. Main comparison: each model at its own Morozov weight; the same-weight pairs (1e4 and 0)
      stay as ablations.
-- POUnet convergence check (running): `experiments/inverse/full_proximal_pou_time1_nopenalty_psi{1000,10000}.json`
+- POUnet convergence check (done): `experiments/inverse/full_proximal_pou_time1_nopenalty_psi{1000,10000}.json`
   (commit 523ce85) are `full_proximal_pou_time1_nopenalty.json` with 1,000 and 10,000 psi steps
   per outer iteration (125 outer iterations, batch 10^4, rate 1e-5, the same warm start). On MPS
   one psi step takes 8.8 ms at 10^4 points and 106 ms at 10^5 (the paper's 10,000 x 10^5 would
   take about 37 h), so about 1.1 h and 3.9 h. Started 2026-12-08 14:36 CST, one after the other,
-  detached; outputs `results/inverse_full_20261208_proximal_pou_time1_nopenalty_psi{1000,10000}/`.
+  detached; outputs `results/inverse_full_20261208_proximal_pou_time1_nopenalty_psi{1000,10000}/`
+  (`inner_loss.csv` committed gzipped, 1.8 MB and 18 MB; no `model.pt`).
   - 1,000 psi steps: done (1.20 h, 14:36-15:51). Final all-frame DF 1.103 against 1.133 with 100
     steps; all-frame RRMSE 42.0% against 41.3%, SSIM 0.974. DF before the outer iteration at
     outer 25 / 50 / 100 / 125: 1.168 / 1.146 / 1.116 / 1.105 (100 steps: 1.171 / 1.158 / 1.141 /
     1.133). Monitor truth RRMSE lowest 40.0% at outer 25, 42.2% at the end (100 steps: 40.0% at
     outer 34, 41.2%). More psi steps fit the data better while DF is still above 1 and the truth
-    error rises further. 10,000 steps running (from 15:51).
+    error rises further.
+  - 10,000 psi steps: done (5.81 h, 15:51-21:42; 167 s per outer iteration, not the estimated
+    3.9 h). Final all-frame DF 1.084; all-frame RRMSE 42.8%, SSIM 0.972. DF before the outer
+    iteration at outer 25 / 50 / 100 / 125: 1.164 / 1.130 / 1.092 / 1.088. Monitor truth RRMSE
+    lowest 40.0% at outer 21, 42.9% at the end.
+  - Reading of the three runs (100 / 1,000 / 10,000 psi steps, judged without the truth):
+    - Final all-frame DF 1.133 / 1.103 / 1.084: more psi steps fit the data better at the same
+      number of outer iterations; none reaches DF 1.
+    - Not converged: DF before the step zigzags between odd and even outer iterations (about
+      0.003; it rises in 52 / 42 / 47 of 124 steps for 100 / 1,000 / 10,000), and its low points
+      still fall over outer 100-124 by 2.4e-4 / 4.9e-4 / 3.0e-4 per iteration.
+    - The inner loss within an outer iteration stays flat at every setting: the mean of the last
+      tenth over the first is 0.96-1.03 over all outer iterations (100 / 1,000 / 10,000 steps:
+      0.96-1.02 / 0.98-1.03 / 0.99-1.01). In the 10,000-step run the 100-step block means of one
+      outer iteration differ by 1.6% (median); mostly from outer 88 on, single steps jump to up to
+      5 times the outer iteration's mean and are back at the next step (27 of 125 outer
+      iterations, the first at 74, have block means more than 5% apart; cause not examined). So the inner loss does not show whether
+      psi has converged; the first-batch and last-batch values in `loss.csv` (one batch of 10^4
+      points each) differ by up to 10-24% without a trend.
+    - Monitored only: the truth RRMSE is lowest (40.0%) at outer 21-34 in all three runs and
+      then rises, faster with more psi steps, while DF is still above 1.
+  - Not decided: whether POUnet's solver settings for the Morozov sweeps are 1,000 or 10,000
+    psi steps or more outer iterations; none of the three runs is at convergence.
 - Nested convergence check with every frame per outer iteration (100 outer iterations,
   `experiments/inverse/full_proximal_nested_outer100.json`, commit 2d4190a, about 31 h): queued,
   then cancelled before it started (2026-12-08 15:40) when the user chose to try frame subsets
