@@ -118,7 +118,8 @@ at the end of this file.
   1,000 / 10,000 psi steps per outer iteration end at DF 1.103 / 1.084 (RRMSE 42.0% / 42.8%),
   still falling and above 1 after 125 outer iterations. Nested with 1/4 random frames per outer
   iteration on the window: DF 0.907 after 25 passes (every frame: 1.024), RRMSE 45.2% (43.6%);
-  the whole-series subset run is running (last section).
+  on the whole series: DF 1.066 after 25 passes in the same time (every frame: 1.126), RRMSE
+  33.9% (36.6%), both still falling (last section).
 - **Open, to decide with the user:** more spatial compression
   for 3D (Umberto, 2026-10-25: e.g. hash-table size); the NF budget under protocol A;
   POUnet as a later baseline.
@@ -3979,4 +3980,37 @@ hyperparameters are stated without a selection rule). The truth stays out of eve
       against 2.133e-5; cause not examined), so the two runs start at DF 1.226 and 1.235.
     - For Morozov: without a penalty, the nested model reaches DF below 1 on the window, so a
       crossing exists there; whether it does on the whole series is open.
-  - Whole series: started 2026-12-08 22:34 CST (estimated 8-9 h).
+  - Whole series: done (7.78 h, 2026-12-08 22:34 to 2026-12-09 06:42, exit 0; 280 s per outer
+    iteration). Against `inverse_full_20261119_proximal_nested` (every frame, 25 outer
+    iterations, no penalty) at equal passes (outer p against subset outer 4p), monitor DF and
+    monitor truth RRMSE (151 frames spread over the series):
+
+    | Passes | 0 | 1 | 5 | 10 | 15 | 20 | 25 |
+    |---|---|---|---|---|---|---|---|
+    | Every frame, DF | 1.209 | 1.175 | 1.163 | 1.139 | 1.128 | 1.119 | 1.111 |
+    | Subsets, DF | 1.203 | 1.152 | 1.128 | 1.107 | 1.088 | 1.073 | 1.063 |
+    | Every frame, monitor RRMSE | 40.3% | 40.1% | 39.5% | 38.8% | 38.0% | 37.3% | 36.5% |
+    | Subsets, monitor RRMSE | 40.3% | 40.1% | 39.5% | 38.4% | 36.9% | 35.2% | 34.0% |
+
+    - Final all-frame DF 1.066 against 1.126; all-frame RRMSE 33.9% against 36.6%, SSIM 0.988
+      against 0.985, PSNR 44.6 against 43.9 dB. Training time 28,023 s against 28,035 s: a pass
+      costs the same (rendering a quarter of the frames 4 times), the subset run does 4 times
+      the inner steps per pass.
+    - At equal inner steps (subset outer 25, 6.25 passes) its DF is 1.123 against 1.111, as on
+      the window: per inner step every frame is better, per pass and per second subsets are.
+    - Not converged: monitor DF still falls by about 0.002 per pass at the end (means of
+      outer 77-80 and 97-100: 1.073, 1.063; every frame over passes 20-25: 0.0017), and DF is
+      still above 1. Monitor RRMSE is lowest at the last outer iteration in both runs.
+    - Unlike the window, the truth error does not rise: on the window it rose only after DF
+      fell below 1, which the whole series has not reached.
+    - Each frame was drawn 10 to 42 times (mean 25.0, none missed). Start DF 1.203 against
+      1.209: the warm start's NF fit again differs slightly between runs.
+  - POUnet runs at equal time (monitor DF, mean of two consecutive outer iterations): at
+    3,000 s, 100 / 1,000 / 10,000 psi steps reach 1.115 (outer 124) / 1.103 (outer 87) / 1.147
+    (outer 18); at 1,500 s 1.136 / 1.129 / 1.149. Per second, 1,000 psi steps is the best of
+    the three.
+  - Open, for the user: the outer stopping rule (fixed count, or a tolerance on the smoothed DF
+    or objective with a maximum count); whether the convergence checks continue at w = 0 or move
+    to a positive weight (with w = 0 the fit can go on into the noise, as on the window); POUnet's
+    psi steps (1,000 is the most efficient of the three tried); the weight rule per outer
+    iteration if subsets are used with a penalty.

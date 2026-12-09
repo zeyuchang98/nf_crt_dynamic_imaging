@@ -1,0 +1,111 @@
+Inverse (proximal) | model nested_low_rank_hash_nf | frames 14401 | 100 outer x 300 inner steps, 3600 random frames per outer iteration | regularizer {'type': 'none', 'weight': 0.0}
+dce_moby/nested_low_rank_hash_nf step 1: MSE 0.000319228, temporal L2 0, total 0.000319228
+dce_moby/nested_low_rank_hash_nf step 1000: MSE 3.16169e-06, temporal L2 0, total 3.16169e-06
+dce_moby/nested_low_rank_hash_nf step 2000: MSE 3.11605e-06, temporal L2 0, total 3.11605e-06
+dce_moby/nested_low_rank_hash_nf step 3000: MSE 2.73003e-06, temporal L2 0, total 2.73003e-06
+dce_moby/nested_low_rank_hash_nf step 4000: MSE 2.51951e-06, temporal L2 0, total 2.51951e-06
+dce_moby/nested_low_rank_hash_nf step 5000: MSE 2.45497e-06, temporal L2 0, total 2.45497e-06
+Warm start: 19 groups, LSQR iterations [9, 11, 11, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10]
+proximal/nested_low_rank_hash_nf outer 1: 3600 frames, tau 8.007e-05, data fidelity before 1.23366, inner loss 1.927e-07 -> 1.912e-07, data fidelity after 1.18503, truth RRMSE 40.2247%
+proximal/nested_low_rank_hash_nf outer 2: 3600 frames, tau 8.888e-05, data fidelity before 1.21474, inner loss 2.194e-07 -> 2.202e-07, data fidelity after 1.16853, truth RRMSE 40.1682%
+proximal/nested_low_rank_hash_nf outer 3: 3600 frames, tau 0.0001065, data fidelity before 1.18989, inner loss 2.529e-07 -> 2.684e-07, data fidelity after 1.15841, truth RRMSE 40.1189%
+proximal/nested_low_rank_hash_nf outer 4: 3600 frames, tau 0.0001192, data fidelity before 1.17911, inner loss 2.938e-07 -> 3.19e-07, data fidelity after 1.15185, truth RRMSE 40.0705%
+proximal/nested_low_rank_hash_nf outer 5: 3600 frames, tau 0.0001314, data fidelity before 1.17022, inner loss 3.458e-07 -> 3.632e-07, data fidelity after 1.1482, truth RRMSE 40.0168%
+proximal/nested_low_rank_hash_nf outer 6: 3600 frames, tau 0.000139, data fidelity before 1.1654, inner loss 3.628e-07 -> 3.619e-07, data fidelity after 1.14627, truth RRMSE 39.9593%
+proximal/nested_low_rank_hash_nf outer 7: 3600 frames, tau 0.0001415, data fidelity before 1.16282, inner loss 3.722e-07 -> 3.933e-07, data fidelity after 1.1438, truth RRMSE 39.9250%
+proximal/nested_low_rank_hash_nf outer 8: 3600 frames, tau 0.0001465, data fidelity before 1.16087, inner loss 4.075e-07 -> 4.437e-07, data fidelity after 1.14421, truth RRMSE 39.8883%
+proximal/nested_low_rank_hash_nf outer 9: 3600 frames, tau 0.000142, data fidelity before 1.16118, inner loss 3.775e-07 -> 3.85e-07, data fidelity after 1.14137, truth RRMSE 39.8557%
+proximal/nested_low_rank_hash_nf outer 10: 3600 frames, tau 0.0001501, data fidelity before 1.1553, inner loss 4.229e-07 -> 4.257e-07, data fidelity after 1.14039, truth RRMSE 39.8447%
+proximal/nested_low_rank_hash_nf outer 11: 3600 frames, tau 0.000151, data fidelity before 1.15649, inner loss 4.12e-07 -> 4.181e-07, data fidelity after 1.13918, truth RRMSE 39.8134%
+proximal/nested_low_rank_hash_nf outer 12: 3600 frames, tau 0.0001523, data fidelity before 1.15323, inner loss 4.421e-07 -> 4.262e-07, data fidelity after 1.13826, truth RRMSE 39.7676%
+proximal/nested_low_rank_hash_nf outer 13: 3600 frames, tau 0.0001519, data fidelity before 1.15135, inner loss 3.987e-07 -> 4.393e-07, data fidelity after 1.1362, truth RRMSE 39.7266%
+proximal/nested_low_rank_hash_nf outer 14: 3600 frames, tau 0.0001526, data fidelity before 1.15156, inner loss 4.272e-07 -> 4.569e-07, data fidelity after 1.13445, truth RRMSE 39.6771%
+proximal/nested_low_rank_hash_nf outer 15: 3600 frames, tau 0.0001572, data fidelity before 1.14902, inner loss 4.555e-07 -> 4.364e-07, data fidelity after 1.13885, truth RRMSE 39.6518%
+proximal/nested_low_rank_hash_nf outer 16: 3600 frames, tau 0.0001376, data fidelity before 1.15111, inner loss 3.376e-07 -> 3.561e-07, data fidelity after 1.1326, truth RRMSE 39.6103%
+proximal/nested_low_rank_hash_nf outer 17: 3600 frames, tau 0.0001549, data fidelity before 1.14334, inner loss 4.097e-07 -> 4.544e-07, data fidelity after 1.13075, truth RRMSE 39.5681%
+proximal/nested_low_rank_hash_nf outer 18: 3600 frames, tau 0.00016, data fidelity before 1.14152, inner loss 4.496e-07 -> 4.462e-07, data fidelity after 1.12966, truth RRMSE 39.5339%
+proximal/nested_low_rank_hash_nf outer 19: 3600 frames, tau 0.0001614, data fidelity before 1.14082, inner loss 4.662e-07 -> 4.744e-07, data fidelity after 1.12897, truth RRMSE 39.5142%
+proximal/nested_low_rank_hash_nf outer 20: 3600 frames, tau 0.0001616, data fidelity before 1.13956, inner loss 4.449e-07 -> 4.877e-07, data fidelity after 1.12843, truth RRMSE 39.4849%
+proximal/nested_low_rank_hash_nf outer 21: 3600 frames, tau 0.0001588, data fidelity before 1.14089, inner loss 4.538e-07 -> 4.202e-07, data fidelity after 1.12729, truth RRMSE 39.4675%
+proximal/nested_low_rank_hash_nf outer 22: 3600 frames, tau 0.0001642, data fidelity before 1.1367, inner loss 4.623e-07 -> 4.718e-07, data fidelity after 1.12634, truth RRMSE 39.4386%
+proximal/nested_low_rank_hash_nf outer 23: 3600 frames, tau 0.0001638, data fidelity before 1.13652, inner loss 4.59e-07 -> 4.666e-07, data fidelity after 1.1253, truth RRMSE 39.3942%
+proximal/nested_low_rank_hash_nf outer 24: 3600 frames, tau 0.0001668, data fidelity before 1.1342, inner loss 4.551e-07 -> 4.728e-07, data fidelity after 1.12468, truth RRMSE 39.3343%
+proximal/nested_low_rank_hash_nf outer 25: 3600 frames, tau 0.0001648, data fidelity before 1.13461, inner loss 4.428e-07 -> 5.116e-07, data fidelity after 1.12284, truth RRMSE 39.2711%
+proximal/nested_low_rank_hash_nf outer 26: 3600 frames, tau 0.0001666, data fidelity before 1.13372, inner loss 4.564e-07 -> 4.692e-07, data fidelity after 1.12241, truth RRMSE 39.2183%
+proximal/nested_low_rank_hash_nf outer 27: 3600 frames, tau 0.000166, data fidelity before 1.13128, inner loss 4.418e-07 -> 5.074e-07, data fidelity after 1.12063, truth RRMSE 39.1822%
+proximal/nested_low_rank_hash_nf outer 28: 3600 frames, tau 0.0001684, data fidelity before 1.13009, inner loss 5.015e-07 -> 4.612e-07, data fidelity after 1.11973, truth RRMSE 39.1053%
+proximal/nested_low_rank_hash_nf outer 29: 3600 frames, tau 0.0001709, data fidelity before 1.12848, inner loss 4.9e-07 -> 4.886e-07, data fidelity after 1.11929, truth RRMSE 39.0807%
+proximal/nested_low_rank_hash_nf outer 30: 3600 frames, tau 0.0001669, data fidelity before 1.12929, inner loss 4.503e-07 -> 4.773e-07, data fidelity after 1.11735, truth RRMSE 38.9839%
+proximal/nested_low_rank_hash_nf outer 31: 3600 frames, tau 0.0001724, data fidelity before 1.12435, inner loss 5.011e-07 -> 4.871e-07, data fidelity after 1.11655, truth RRMSE 38.9426%
+proximal/nested_low_rank_hash_nf outer 32: 3600 frames, tau 0.0001742, data fidelity before 1.12453, inner loss 4.708e-07 -> 5.306e-07, data fidelity after 1.11538, truth RRMSE 38.8862%
+proximal/nested_low_rank_hash_nf outer 33: 3600 frames, tau 0.000175, data fidelity before 1.1237, inner loss 4.892e-07 -> 5.302e-07, data fidelity after 1.11502, truth RRMSE 38.8449%
+proximal/nested_low_rank_hash_nf outer 34: 3600 frames, tau 0.0001729, data fidelity before 1.12425, inner loss 4.756e-07 -> 5.081e-07, data fidelity after 1.11396, truth RRMSE 38.7644%
+proximal/nested_low_rank_hash_nf outer 35: 3600 frames, tau 0.0001759, data fidelity before 1.12214, inner loss 4.852e-07 -> 5.287e-07, data fidelity after 1.113, truth RRMSE 38.7050%
+proximal/nested_low_rank_hash_nf outer 36: 3600 frames, tau 0.0001765, data fidelity before 1.1202, inner loss 5.036e-07 -> 5.176e-07, data fidelity after 1.11177, truth RRMSE 38.6627%
+proximal/nested_low_rank_hash_nf outer 37: 3600 frames, tau 0.0001801, data fidelity before 1.11886, inner loss 5.22e-07 -> 5.073e-07, data fidelity after 1.11097, truth RRMSE 38.6357%
+proximal/nested_low_rank_hash_nf outer 38: 3600 frames, tau 0.0001807, data fidelity before 1.1185, inner loss 5.096e-07 -> 5.199e-07, data fidelity after 1.10931, truth RRMSE 38.5464%
+proximal/nested_low_rank_hash_nf outer 39: 3600 frames, tau 0.0001834, data fidelity before 1.11693, inner loss 5.142e-07 -> 5.356e-07, data fidelity after 1.10803, truth RRMSE 38.4452%
+proximal/nested_low_rank_hash_nf outer 40: 3600 frames, tau 0.0001855, data fidelity before 1.11596, inner loss 5.842e-07 -> 5.502e-07, data fidelity after 1.10714, truth RRMSE 38.3889%
+proximal/nested_low_rank_hash_nf outer 41: 3600 frames, tau 0.0001839, data fidelity before 1.11509, inner loss 5.215e-07 -> 5.292e-07, data fidelity after 1.10586, truth RRMSE 38.3340%
+proximal/nested_low_rank_hash_nf outer 42: 3600 frames, tau 0.0001864, data fidelity before 1.11367, inner loss 5.142e-07 -> 5.713e-07, data fidelity after 1.10496, truth RRMSE 38.2729%
+proximal/nested_low_rank_hash_nf outer 43: 3600 frames, tau 0.0001863, data fidelity before 1.11236, inner loss 5.501e-07 -> 5.63e-07, data fidelity after 1.10506, truth RRMSE 38.2341%
+proximal/nested_low_rank_hash_nf outer 44: 3600 frames, tau 0.0001825, data fidelity before 1.11138, inner loss 5.37e-07 -> 5.394e-07, data fidelity after 1.10308, truth RRMSE 38.1444%
+proximal/nested_low_rank_hash_nf outer 45: 3600 frames, tau 0.0001919, data fidelity before 1.10815, inner loss 5.319e-07 -> 5.551e-07, data fidelity after 1.10283, truth RRMSE 38.0186%
+proximal/nested_low_rank_hash_nf outer 46: 3600 frames, tau 0.0001821, data fidelity before 1.10845, inner loss 5.323e-07 -> 5.064e-07, data fidelity after 1.10019, truth RRMSE 37.9501%
+proximal/nested_low_rank_hash_nf outer 47: 3600 frames, tau 0.0001941, data fidelity before 1.10687, inner loss 5.697e-07 -> 5.934e-07, data fidelity after 1.09924, truth RRMSE 37.9016%
+proximal/nested_low_rank_hash_nf outer 48: 3600 frames, tau 0.0001957, data fidelity before 1.1048, inner loss 5.809e-07 -> 5.715e-07, data fidelity after 1.09986, truth RRMSE 37.8912%
+proximal/nested_low_rank_hash_nf outer 49: 3600 frames, tau 0.0001879, data fidelity before 1.10603, inner loss 5.24e-07 -> 5.515e-07, data fidelity after 1.09756, truth RRMSE 37.7956%
+proximal/nested_low_rank_hash_nf outer 50: 3600 frames, tau 0.0001987, data fidelity before 1.10324, inner loss 6.055e-07 -> 5.906e-07, data fidelity after 1.0971, truth RRMSE 37.6605%
+proximal/nested_low_rank_hash_nf outer 51: 3600 frames, tau 0.0001912, data fidelity before 1.10317, inner loss 5.606e-07 -> 5.541e-07, data fidelity after 1.09536, truth RRMSE 37.5653%
+proximal/nested_low_rank_hash_nf outer 52: 3600 frames, tau 0.0002008, data fidelity before 1.10052, inner loss 6.022e-07 -> 6.54e-07, data fidelity after 1.0949, truth RRMSE 37.4902%
+proximal/nested_low_rank_hash_nf outer 53: 3600 frames, tau 0.0001979, data fidelity before 1.10063, inner loss 5.607e-07 -> 5.788e-07, data fidelity after 1.0947, truth RRMSE 37.4733%
+proximal/nested_low_rank_hash_nf outer 54: 3600 frames, tau 0.0001969, data fidelity before 1.10054, inner loss 5.349e-07 -> 5.54e-07, data fidelity after 1.0941, truth RRMSE 37.4641%
+proximal/nested_low_rank_hash_nf outer 55: 3600 frames, tau 0.0001989, data fidelity before 1.09925, inner loss 5.69e-07 -> 5.628e-07, data fidelity after 1.09227, truth RRMSE 37.3236%
+proximal/nested_low_rank_hash_nf outer 56: 3600 frames, tau 0.0002023, data fidelity before 1.09825, inner loss 5.941e-07 -> 6.331e-07, data fidelity after 1.0908, truth RRMSE 37.1707%
+proximal/nested_low_rank_hash_nf outer 57: 3600 frames, tau 0.0002043, data fidelity before 1.09605, inner loss 6.014e-07 -> 6.605e-07, data fidelity after 1.09227, truth RRMSE 37.1232%
+proximal/nested_low_rank_hash_nf outer 58: 3600 frames, tau 0.0001879, data fidelity before 1.09756, inner loss 5.12e-07 -> 5.372e-07, data fidelity after 1.08998, truth RRMSE 37.0763%
+proximal/nested_low_rank_hash_nf outer 59: 3600 frames, tau 0.0002016, data fidelity before 1.09404, inner loss 5.491e-07 -> 6.309e-07, data fidelity after 1.08833, truth RRMSE 36.9853%
+proximal/nested_low_rank_hash_nf outer 60: 3600 frames, tau 0.0002056, data fidelity before 1.0939, inner loss 6.381e-07 -> 6.148e-07, data fidelity after 1.08759, truth RRMSE 36.9261%
+proximal/nested_low_rank_hash_nf outer 61: 3600 frames, tau 0.0002095, data fidelity before 1.09232, inner loss 6.073e-07 -> 6.386e-07, data fidelity after 1.08831, truth RRMSE 36.8919%
+proximal/nested_low_rank_hash_nf outer 62: 3600 frames, tau 0.0002003, data fidelity before 1.09319, inner loss 5.738e-07 -> 5.94e-07, data fidelity after 1.08633, truth RRMSE 36.7577%
+proximal/nested_low_rank_hash_nf outer 63: 3600 frames, tau 0.0002074, data fidelity before 1.09223, inner loss 6.326e-07 -> 6.598e-07, data fidelity after 1.08563, truth RRMSE 36.6532%
+proximal/nested_low_rank_hash_nf outer 64: 3600 frames, tau 0.0002049, data fidelity before 1.09095, inner loss 5.929e-07 -> 6.185e-07, data fidelity after 1.08499, truth RRMSE 36.6137%
+proximal/nested_low_rank_hash_nf outer 65: 3600 frames, tau 0.0002046, data fidelity before 1.0909, inner loss 5.926e-07 -> 6.011e-07, data fidelity after 1.08416, truth RRMSE 36.5300%
+proximal/nested_low_rank_hash_nf outer 66: 3600 frames, tau 0.0002055, data fidelity before 1.0894, inner loss 5.964e-07 -> 6.08e-07, data fidelity after 1.08315, truth RRMSE 36.4672%
+proximal/nested_low_rank_hash_nf outer 67: 3600 frames, tau 0.0002074, data fidelity before 1.08802, inner loss 6.305e-07 -> 6.531e-07, data fidelity after 1.08276, truth RRMSE 36.3930%
+proximal/nested_low_rank_hash_nf outer 68: 3600 frames, tau 0.0002032, data fidelity before 1.08835, inner loss 6.017e-07 -> 6.21e-07, data fidelity after 1.0819, truth RRMSE 36.2867%
+proximal/nested_low_rank_hash_nf outer 69: 3600 frames, tau 0.0002025, data fidelity before 1.08694, inner loss 5.729e-07 -> 5.565e-07, data fidelity after 1.07989, truth RRMSE 36.2030%
+proximal/nested_low_rank_hash_nf outer 70: 3600 frames, tau 0.0002142, data fidelity before 1.08554, inner loss 6.279e-07 -> 6.414e-07, data fidelity after 1.08055, truth RRMSE 36.2348%
+proximal/nested_low_rank_hash_nf outer 71: 3600 frames, tau 0.0002079, data fidelity before 1.08678, inner loss 5.805e-07 -> 6.161e-07, data fidelity after 1.08004, truth RRMSE 36.3068%
+proximal/nested_low_rank_hash_nf outer 72: 3600 frames, tau 0.0002149, data fidelity before 1.08627, inner loss 6.135e-07 -> 6.656e-07, data fidelity after 1.07894, truth RRMSE 36.2268%
+proximal/nested_low_rank_hash_nf outer 73: 3600 frames, tau 0.0002175, data fidelity before 1.08437, inner loss 6.909e-07 -> 6.904e-07, data fidelity after 1.07933, truth RRMSE 36.0358%
+proximal/nested_low_rank_hash_nf outer 74: 3600 frames, tau 0.0001999, data fidelity before 1.08568, inner loss 5.542e-07 -> 5.814e-07, data fidelity after 1.0783, truth RRMSE 35.9826%
+proximal/nested_low_rank_hash_nf outer 75: 3600 frames, tau 0.0002069, data fidelity before 1.08425, inner loss 5.8e-07 -> 5.973e-07, data fidelity after 1.07661, truth RRMSE 35.8776%
+proximal/nested_low_rank_hash_nf outer 76: 3600 frames, tau 0.0002148, data fidelity before 1.08218, inner loss 6.395e-07 -> 6.153e-07, data fidelity after 1.07529, truth RRMSE 35.7240%
+proximal/nested_low_rank_hash_nf outer 77: 3600 frames, tau 0.0002188, data fidelity before 1.08057, inner loss 6.485e-07 -> 6.726e-07, data fidelity after 1.07387, truth RRMSE 35.5873%
+proximal/nested_low_rank_hash_nf outer 78: 3600 frames, tau 0.0002216, data fidelity before 1.07892, inner loss 6.843e-07 -> 6.86e-07, data fidelity after 1.07226, truth RRMSE 35.4259%
+proximal/nested_low_rank_hash_nf outer 79: 3600 frames, tau 0.0002229, data fidelity before 1.07795, inner loss 6.549e-07 -> 6.974e-07, data fidelity after 1.07325, truth RRMSE 35.3918%
+proximal/nested_low_rank_hash_nf outer 80: 3600 frames, tau 0.0002123, data fidelity before 1.07853, inner loss 5.963e-07 -> 6.492e-07, data fidelity after 1.07261, truth RRMSE 35.2367%
+proximal/nested_low_rank_hash_nf outer 81: 3600 frames, tau 0.0002112, data fidelity before 1.07751, inner loss 5.97e-07 -> 6.278e-07, data fidelity after 1.07347, truth RRMSE 35.1799%
+proximal/nested_low_rank_hash_nf outer 82: 3600 frames, tau 0.0002003, data fidelity before 1.07793, inner loss 5.436e-07 -> 5.41e-07, data fidelity after 1.07109, truth RRMSE 35.1087%
+proximal/nested_low_rank_hash_nf outer 83: 3600 frames, tau 0.000213, data fidelity before 1.07595, inner loss 6.138e-07 -> 6.449e-07, data fidelity after 1.0711, truth RRMSE 35.0277%
+proximal/nested_low_rank_hash_nf outer 84: 3600 frames, tau 0.0002084, data fidelity before 1.07623, inner loss 5.72e-07 -> 6.121e-07, data fidelity after 1.06983, truth RRMSE 34.9333%
+proximal/nested_low_rank_hash_nf outer 85: 3600 frames, tau 0.0002177, data fidelity before 1.07455, inner loss 6.391e-07 -> 6.71e-07, data fidelity after 1.06901, truth RRMSE 34.8522%
+proximal/nested_low_rank_hash_nf outer 86: 3600 frames, tau 0.0002193, data fidelity before 1.07291, inner loss 6.317e-07 -> 7.269e-07, data fidelity after 1.07066, truth RRMSE 34.8266%
+proximal/nested_low_rank_hash_nf outer 87: 3600 frames, tau 0.0002039, data fidelity before 1.0747, inner loss 5.694e-07 -> 5.912e-07, data fidelity after 1.06818, truth RRMSE 34.7948%
+proximal/nested_low_rank_hash_nf outer 88: 3600 frames, tau 0.0002242, data fidelity before 1.07356, inner loss 6.93e-07 -> 6.52e-07, data fidelity after 1.06744, truth RRMSE 34.6881%
+proximal/nested_low_rank_hash_nf outer 89: 3600 frames, tau 0.0002222, data fidelity before 1.07085, inner loss 6.592e-07 -> 6.622e-07, data fidelity after 1.07007, truth RRMSE 34.7104%
+proximal/nested_low_rank_hash_nf outer 90: 3600 frames, tau 0.0001995, data fidelity before 1.07362, inner loss 5.635e-07 -> 5.749e-07, data fidelity after 1.06747, truth RRMSE 34.7034%
+proximal/nested_low_rank_hash_nf outer 91: 3600 frames, tau 0.0002229, data fidelity before 1.07202, inner loss 6.289e-07 -> 7.197e-07, data fidelity after 1.06673, truth RRMSE 34.6711%
+proximal/nested_low_rank_hash_nf outer 92: 3600 frames, tau 0.000222, data fidelity before 1.07036, inner loss 6.34e-07 -> 7.114e-07, data fidelity after 1.06692, truth RRMSE 34.6742%
+proximal/nested_low_rank_hash_nf outer 93: 3600 frames, tau 0.0002203, data fidelity before 1.07033, inner loss 6.377e-07 -> 6.915e-07, data fidelity after 1.0657, truth RRMSE 34.5366%
+proximal/nested_low_rank_hash_nf outer 94: 3600 frames, tau 0.0002246, data fidelity before 1.06887, inner loss 6.767e-07 -> 6.629e-07, data fidelity after 1.06468, truth RRMSE 34.4127%
+proximal/nested_low_rank_hash_nf outer 95: 3600 frames, tau 0.0002256, data fidelity before 1.06859, inner loss 6.263e-07 -> 7.17e-07, data fidelity after 1.06409, truth RRMSE 34.3725%
+proximal/nested_low_rank_hash_nf outer 96: 3600 frames, tau 0.000222, data fidelity before 1.0691, inner loss 6.563e-07 -> 6.46e-07, data fidelity after 1.06415, truth RRMSE 34.2575%
+proximal/nested_low_rank_hash_nf outer 97: 3600 frames, tau 0.0002196, data fidelity before 1.068, inner loss 6.765e-07 -> 6.533e-07, data fidelity after 1.06393, truth RRMSE 34.2790%
+proximal/nested_low_rank_hash_nf outer 98: 3600 frames, tau 0.000219, data fidelity before 1.0691, inner loss 6.2e-07 -> 6.834e-07, data fidelity after 1.06253, truth RRMSE 34.1450%
+proximal/nested_low_rank_hash_nf outer 99: 3600 frames, tau 0.0002292, data fidelity before 1.06619, inner loss 6.599e-07 -> 7.337e-07, data fidelity after 1.06255, truth RRMSE 34.0975%
+proximal/nested_low_rank_hash_nf outer 100: 3600 frames, tau 0.0002283, data fidelity before 1.06576, inner loss 6.553e-07 -> 6.826e-07, data fidelity after 1.06254, truth RRMSE 33.9959%
+Final all-frame data fidelity 1.06606
+All-frame image RRMSE=33.9046%, SSIM=0.9877812524015863
+Saved results: motion_static/results/inverse_full_20261208_proximal_nested_subsets
