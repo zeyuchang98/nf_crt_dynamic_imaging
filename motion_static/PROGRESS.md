@@ -123,8 +123,10 @@ at the end of this file.
 - **New DCE-MOBY data (2026-12-16):** `dce-mobyx/pipeline2` adds the truth: p0_ref (the frames in
   the reference configuration), disp (u_i per respiratory phase) and reference indicators. The
   user's plan of 2026-12-11 (3D embedding of box and whole volume, scores E_fit, E_mot, E_int and
-  point curves, METRICS.md 3.11): readers and score code done and tested; data checks on Vista
-  next; training waits for them (last section).
+  point curves, METRICS.md 3.11): readers, score code and data checks done. p0 and p0_ref of
+  respiratory phases 35-38 are damaged (one header, undecodable and silently corrupted
+  chunks), so training waits for the data owner; the new data's x and y are the old data's y
+  and x (box start [161, 93, 65]); open choices in the last section.
 - **Open, to decide with the user:** more spatial compression
   for 3D (Umberto, 2026-10-25: e.g. hash-table size); the NF budget under protocol A;
   POUnet as a later baseline.
@@ -4022,7 +4024,7 @@ hyperparameters are stated without a selection rule). The truth stays out of eve
     psi steps (1,000 is the most efficient of the three tried); the weight rule per outer
     iteration if subsets are used with a penalty.
 
-## 3D embedding of the new DCE-MOBY data (2026-12-16): readers and scores done; data checks submitted
+## 3D embedding of the new DCE-MOBY data (2026-12-16): readers, scores and data checks done; p0 and p0_ref of phases 35-38 damaged
 
 The user's plan of 2026-12-11 (Overleaf `zeyu_motionIntensityNF`,
 `2026_12_11_Plan_3D_Embedding.tex`, commit `f27385e`), agreed on 2026-12-16 as stages A
@@ -4092,3 +4094,80 @@ box and whole-volume runs need it; the truth checks do not (they use phase 0's p
 and the indicators). The checks now open every file first, list the failures, address p0 files
 by name instead of through `find_phases` (which opens every file of the folder) and leave
 unreadable p0 phases out (a test corrupts one fake p0 file and runs the whole check script).
+
+**Every chunk of every file (job 1238810, `gg`, code `d8ad153`, 2.6 min, 48 processes):**
+[evaluation/moby_file_scan.py](evaluation/moby_file_scan.py) reads p0 and p0_ref one entry at a
+time and repeats failing reads chunk by chunk; records in
+[results/mobyx_file_scan_20261216/](results/mobyx_file_scan_20261216/scan.json).
+- p0: `p0_00038.h5` does not open (the root group's object header, bytes 96-111 after the
+  superblock, are all zero; good files hold `01 00 01 00 01 00 00 00 18 ...`; the superblock's end
+  address equals the file size). `p0_00035/36/37.h5`: 47 entries (15, 17, 15) cannot be read, 88
+  chunks fail to decode ("filter returned failure during read").
+- p0_ref: `p0_00035/36/37_ref.h5`: 58 entries (19, 22, 17), 115 chunks ("filter returned failure",
+  and "wrong B-tree signature" for entry 0 of phases 35 and 36). `p0_00038_ref.h5` reads.
+- Silent damage in the entries that do decode: non-finite values (p0 phase 37 entry 33; p0_ref
+  phase 37 entry 4), maxima up to 1e38, and body counts that change within a phase file. The
+  background is exactly 0 and a phase's geometry is fixed, so a phase file's positive-voxel
+  count must be the same in every entry: true in all 196 other phase files of p0, and every
+  p0_ref entry outside phases 35-37 has 4,856,793 (the phase-0 body); phases 35-37 break it in
+  both kinds. So no entry of p0 or p0_ref of phases 35-38 can be trusted.
+- disp (200) and indicator (400): every chunk decodes, no non-finite value, indicators in [0, 1].
+- The damaged phases were written 2026-12-09 16:49-18:05, after a 3.5 h gap after phase 34
+  (13:20); phase 39 (18:32) is sound. The cause is not visible (the generator's logs are
+  owner-only); the folder also holds owner-only files `rerun_0030`, `_0130`, `_0170`, `_0180`,
+  `_0190`. Only the data owner can regenerate phases 35-38.
+
+**Data checks (job 1238828, `gg`, code `6fbb7c7`, 37 min; jobs 1238642 and 1238675 stopped at the
+damaged files):** [results/mobyx_truth_checks_20261216_rerun/](results/mobyx_truth_checks_20261216_rerun/checks.json)
+- Inventory: 14,401 frames, phases 0-199 cycling, 72 or 73 entries per file, t_j = -36 + 0.05 j
+  (largest deviation 2.4e-5 s, float32); each readable p0 file has the times and geometry of its
+  p0_ref file.
+- Reference indicators: all 200 identical, and equal to phase 0's current indicators. Binary (0
+  and 1 only; the plan's "partial volume" does not apply). tumor and tumor_core do not overlap
+  (tumor is the shell): voxels artery 5,714, liver 174,146, tumor 5,346, tumor_core 1,621.
+- Phase 0: p0_ref equals p0 exactly in all 73 entries; u_0 = 0.
+- Displacement: four breaths of 50 phases; u = 0 at phases 0 and 50; body RMS at most 0.69 mm
+  (phase 130), largest |u| 1.12 mm (component maxima 0.20, 0.65, 0.92 mm). The breaths are not
+  exactly identical: several phases have the min and max of the phase before them (e.g. 162 and
+  161, 86 and 85, 182 and 181; compared by range only, not voxel by voxel). A phase's p0, p0_ref
+  and disp come from one displacement, so they stay consistent.
+- Equation 1 (trilinear warp, every second voxel per axis): component order (0, 1, 2) with signs
+  (+, +, +) is the best of 48 at phases 25 and 130, both entries (ratio 0.445-0.458; next x
+  sign flipped 0.52-0.54; other orders >= 0.71); phases 50 and 100 carry almost no motion (all
+  ratios 1.000). At phase 130 the residual is smallest at the nominal size (scale 1.0: 0.436 and
+  0.447; 0.9 and 1.1 larger) and 86-91% of the squared residual lies in the body interior (p_ref
+  > 0 eroded by 3 voxels; interior ratio 0.43, edge band 0.29). So the convention is fixed
+  (`DISPLACEMENT_COMPONENTS` = (0, 1, 2), now confirmed), but p0 warped by u reproduces p_ref only
+  to about 44% of the motion-induced difference at this resolution. Interpolation at voxel
+  scale is the likely cause (not shown). The scores do not use this warp (E_mot uses u, E_int
+  uses p_ref).
+- Orientation (run locally, `orientation.json`: the old Vista folder `proj/moby-data` no longer
+  exists; old file = the local copy `~/Data/dce-moby/indicator/indicator_00000.h5`): the new
+  reference indicators equal the old phase-0 indicators with x and y swapped (Dice 1.000 for all
+  four tissues, equal counts; as stored 0.00-0.48). The new lesion over all 200 phases spans x
+  174-210, y 107-144, z 79-119, outside the old box (93, 161, 65); the box with x and y swapped,
+  start (161, 93, 65), keeps the old margins (low 13, 14, 14; high 14, 12, 9 voxels).
+- Background: exactly 0 outside the body; in the phase-0 frames 0, 1600 and 14400 the body is one
+  connected part without holes for epsilon <= 1e-5 (4,856,793 voxels, 39.5%); epsilon 1e-3 drops
+  1.5-7% of it and leaves holes. In every sound entry (scan) the smallest positive value is at
+  least 2.0e-5 of the frame maximum (p0; p0_ref 3.4e-5), so any epsilon below that gives
+  B_j = {p_j > 0}. The body has 4.82-4.89 M voxels over the phases (p0).
+- Reference points (eq. 10): tumor core (196, 120, 98), 0.60 mm deep, 2 tied voxels; tumor
+  shell (185, 118, 98), 0.37 mm, 10 tied. Artery box (plot_TAC): x 156-235, y 80-159, z 57-136
+  around the core centroid (196.1, 120.0, 97.8). Pieces: 17 (6-connected) or 16 (26-connected);
+  one of 631 voxels (point (193, 91, 77), 0.26 mm), two of 17-18 voxels cut by the box face
+  x = 156, and 13-14 of 1-2 voxels: thin vessels sampled as isolated voxels (two diagonal rows,
+  z = 80 and z = 119-125), each point 0.15 mm deep.
+- p_ref curves at these points ([truth_curves.png](results/mobyx_truth_checks_20261216_rerun/truth_curves.png);
+  13 entries of phases 35-37 unreadable, NaN): the tumor curves are smooth; every artery curve
+  oscillates with the breath (std of the curve minus its one-breath moving average 0.8-1.5% of
+  its mean), and the point at (156, 105, 57) dips below its baseline at the AIF peak (as pixel F
+  in 2D). A model whose intensity cannot follow the breath cannot score below the nRMSE of the
+  curve's one-breath moving average (scratch analysis of truth_curves.npz, script not kept):
+  tumor core 1.2% (window 0.8%), shell 2.7% (1.6%), the 631-voxel artery 9.7% (6.2%), the other
+  artery points 11-82% (7-65%).
+
+Open, for the user (asked 2026-12-16): regeneration of phases 35-38 (or training without them);
+the box start (161, 93, 65); epsilon (1e-6 gives B_j = {p_j > 0}); which artery pieces get
+points (connectivity, a minimum size) and the tie rule (now the first voxel in C order); the
+whole-volume run's built-in scoring (about 2.3 h on 64 nodes, RRMSE and the saturated SSIM).

@@ -1,0 +1,99 @@
+
+Lmod is automatically replacing "nvidia/24.7" with "gcc/15.1.0".
+
+
+Due to MODULEPATH changes, the following have been reloaded:
+  1) openmpi/5.0.5
+
+The following have been reloaded with a version change:
+  1) nvpl/24.7 => nvpl/26.9
+
+code commit: 6fbb7c7b7996602503cde8f4682486d5110b74ca; BLAS threads: 144; torch threads: 16
+[     13 s] files: {'p0': {'files': 200, 'failed': [{'file': 'p0_00038.h5', 'error': 'Unable to synchronously open file (bad object header version number)'}]}, 'p0_ref': {'files': 200, 'failed': []}, 'disp': {'files': 200, 'failed': []}, 'indicator': {'files': 400, 'failed': []}}
+[     14 s] inventory: {'p0_ref_phases': 200, 'frames': 14401, 'p0_phases_unreadable': [38], 'p0_phases_differing_from_p0_ref': [], 'largest_time_deviation_s': 2.4414062522737368e-05, 'phases_cycle': True, 'frames_per_phase': [72, 73], 'shape': [248, 248, 200], 'spacing': [0.15000000000000002, 0.15000000000000002, 0.15], 'fov': [[0.0, 37.2], [0.0, 37.2], [26.25, 56.25]], 'disp_phases': 200, 'indicator_phases': 200, 'indicator_ref_phases': 200}
+[     43 s] reference indicators: phase 50
+[     70 s] reference indicators: phase 100
+[     97 s] reference indicators: phase 150
+[    144 s] phase 0: {'frames': 73, 'p0_ref_minus_p0_largest': 0.0, 'relative_to_frame_max': 0.0, 'u0_largest_mm': 0.0}
+[    148 s] background frame 0
+[    152 s] background frame 1600
+[    156 s] background frame 14400
+[    157 s] displacement sizes: phase 0
+[    200 s] displacement sizes: phase 50
+[    244 s] displacement sizes: phase 100
+[    287 s] displacement sizes: phase 150
+[    336 s] warp phase 25 entry 0: best [0, 1, 2] [1, 1, 1] ratio 0.447; identity 0.447
+[    342 s] warp phase 25 entry 8: best [0, 1, 2] [1, 1, 1] ratio 0.458; identity 0.458
+[    349 s] warp phase 50 entry 0: best [0, 2, 1] [-1, -1, -1] ratio 1.000; identity 1.000
+[    354 s] warp phase 50 entry 8: best [0, 2, 1] [-1, -1, -1] ratio 1.000; identity 1.000
+[    361 s] warp phase 100 entry 0: best [1, 0, 2] [-1, -1, -1] ratio 1.000; identity 1.000
+[    366 s] warp phase 100 entry 8: best [1, 0, 2] [-1, -1, -1] ratio 1.000; identity 1.000
+[    372 s] warp phase 130 entry 0: best [0, 1, 2] [1, 1, 1] ratio 0.445; identity 0.445
+[    378 s] warp phase 130 entry 8: best [0, 1, 2] [1, 1, 1] ratio 0.455; identity 0.455
+[    380 s] warp diagnostics phase 130 entry 0 scale 0.0: {'entry': 0, 'scale': 0.0, 'grid': 1.0, 'grid_squared_share': 1.0, 'interior': 1.0, 'interior_squared_share': 0.9293364701399903, 'edge': 1.0, 'edge_squared_share': 0.05742703193169823, 'outside': 1.0, 'outside_squared_share': 0.013236497928311787}
+[    380 s] warp diagnostics phase 130 entry 0 scale 0.5: {'entry': 0, 'scale': 0.5, 'grid': 0.8053246064993269, 'grid_squared_share': 1.0, 'interior': 0.8070445209396209, 'interior_squared_share': 0.9333102367777526, 'edge': 0.7229544913563205, 'edge_squared_share': 0.04628031996509556, 'outside': 1.0, 'outside_squared_share': 0.02040944325715141}
+[    381 s] warp diagnostics phase 130 entry 0 scale 0.75: {'entry': 0, 'scale': 0.75, 'grid': 0.6479175254937031, 'grid_squared_share': 1.0, 'interior': 0.6492175165809727, 'interior_squared_share': 0.9330694796189517, 'edge': 0.508700375591135, 'edge_squared_share': 0.03539981828071705, 'outside': 1.0, 'outside_squared_share': 0.031530702100331216}
+[    382 s] warp diagnostics phase 130 entry 0 scale 0.9: {'entry': 0, 'scale': 0.9, 'grid': 0.4921341748003504, 'grid_squared_share': 1.0, 'interior': 0.4887637713891179, 'interior_squared_share': 0.9166508517513937, 'edge': 0.3478922238855431, 'edge_squared_share': 0.02869714980945445, 'outside': 1.0, 'outside_squared_share': 0.05465199843915075}
+[    383 s] warp diagnostics phase 130 entry 0 scale 1.0: {'entry': 0, 'scale': 1.0, 'grid': 0.4355311718108332, 'grid_squared_share': 1.0, 'interior': 0.4298183386322678, 'interior_squared_share': 0.9051162777971349, 'edge': 0.2879552856761922, 'edge_squared_share': 0.025103136801082265, 'outside': 1.0, 'outside_squared_share': 0.06978058540178438}
+[    384 s] warp diagnostics phase 130 entry 0 scale 1.1: {'entry': 0, 'scale': 1.1, 'grid': 0.4839674697576477, 'grid_squared_share': 1.0, 'interior': 0.48265569073415787, 'interior_squared_share': 0.9243054214918676, 'edge': 0.27971217221092504, 'edge_squared_share': 0.01918256860995718, 'outside': 1.0, 'outside_squared_share': 0.056512009898176535}
+[    385 s] warp diagnostics phase 130 entry 0 scale 1.25: {'entry': 0, 'scale': 1.25, 'grid': 0.632373980905305, 'grid_squared_share': 1.0, 'interior': 0.6402735552457651, 'interior_squared_share': 0.9526999122363832, 'edge': 0.3144594723213647, 'edge_squared_share': 0.0142003074798261, 'outside': 1.0, 'outside_squared_share': 0.03309978028379191}
+[    385 s] warp diagnostics phase 130 entry 0 scale 1.5: {'entry': 0, 'scale': 1.5, 'grid': 0.779369121738428, 'grid_squared_share': 1.0, 'interior': 0.7935213997330317, 'interior_squared_share': 0.9633938659190646, 'edge': 0.39585012215386084, 'edge_squared_share': 0.01481465515773908, 'outside': 1.0, 'outside_squared_share': 0.02179147892319632}
+[    386 s] warp diagnostics phase 130 entry 8 scale 0.0: {'entry': 8, 'scale': 0.0, 'grid': 1.0, 'grid_squared_share': 1.0, 'interior': 1.0, 'interior_squared_share': 0.8906926984497211, 'edge': 1.0, 'edge_squared_share': 0.08851148191585331, 'outside': 1.0, 'outside_squared_share': 0.020795819634427934}
+[    387 s] warp diagnostics phase 130 entry 8 scale 0.5: {'entry': 8, 'scale': 0.5, 'grid': 0.8192839125660281, 'grid_squared_share': 1.0, 'interior': 0.8233319705543066, 'interior_squared_share': 0.8995162165487509, 'edge': 0.7259941141052253, 'edge_squared_share': 0.06950194480718136, 'outside': 1.0, 'outside_squared_share': 0.030981838644067523}
+[    388 s] warp diagnostics phase 130 entry 8 scale 0.75: {'entry': 8, 'scale': 0.75, 'grid': 0.668233061582171, 'grid_squared_share': 1.0, 'interior': 0.6723246746586464, 'interior_squared_share': 0.9016335734251869, 'edge': 0.5111775943562493, 'edge_squared_share': 0.051794937530124055, 'outside': 1.0, 'outside_squared_share': 0.04657148904468832}
+[    389 s] warp diagnostics phase 130 entry 8 scale 0.9: {'entry': 8, 'scale': 0.9, 'grid': 0.5070912100645201, 'grid_squared_share': 1.0, 'interior': 0.5033287130384796, 'interior_squared_share': 0.8775242747016441, 'edge': 0.3476536975859765, 'edge_squared_share': 0.04160266508624136, 'outside': 1.0, 'outside_squared_share': 0.08087306021211414}
+[    390 s] warp diagnostics phase 130 entry 8 scale 1.0: {'entry': 8, 'scale': 1.0, 'grid': 0.4465704718206059, 'grid_squared_share': 1.0, 'interior': 0.4386592654304132, 'interior_squared_share': 0.8594141496717276, 'edge': 0.2860129288496756, 'edge_squared_share': 0.03630704773547023, 'outside': 1.0, 'outside_squared_share': 0.10427880259280328}
+[    391 s] warp diagnostics phase 130 entry 8 scale 1.1: {'entry': 8, 'scale': 1.1, 'grid': 0.49674673513769546, 'grid_squared_share': 1.0, 'interior': 0.49601572379065384, 'interior_squared_share': 0.8880731447017619, 'edge': 0.2776427407991629, 'edge_squared_share': 0.0276504507333673, 'outside': 1.0, 'outside_squared_share': 0.08427640456487033}
+[    391 s] warp diagnostics phase 130 entry 8 scale 1.25: {'entry': 8, 'scale': 1.25, 'grid': 0.6478703126984645, 'grid_squared_share': 1.0, 'interior': 0.6619339916275334, 'interior_squared_share': 0.929781926050426, 'edge': 0.3131055336441636, 'edge_squared_share': 0.020673068269165196, 'outside': 1.0, 'outside_squared_share': 0.049545005680408774}
+[    392 s] warp diagnostics phase 130 entry 8 scale 1.5: {'entry': 8, 'scale': 1.5, 'grid': 0.7847887982192661, 'grid_squared_share': 1.0, 'interior': 0.8077831176999648, 'interior_squared_share': 0.9436519593271868, 'edge': 0.39640710860725953, 'edge_squared_share': 0.02258275323436818, 'outside': 1.0, 'outside_squared_share': 0.03376528743844528}
+[    443 s] lesion margins done
+[    444 s] orientation FAILED: FileNotFoundError: [Errno 2] Unable to synchronously open file (unable to open file: name = '/work/03453/villa13/vista/proj/moby-data/indicator/indicator_00000.h5', errno = 2, error message = 'No such file or directory', flags = 0, o_flags = 0)
+Traceback (most recent call last):
+  File "/work/11803/zc7665/vista/nf_crt_dynamic_imaging/motion_static/evaluation/moby_truth_checks.py", line 417, in step
+    result = function(*arguments)
+             ^^^^^^^^^^^^^^^^^^^^
+  File "/work/11803/zc7665/vista/nf_crt_dynamic_imaging/motion_static/evaluation/moby_truth_checks.py", line 279, in orientation
+    old = read_indicators(old_path, tissues)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/11803/zc7665/vista/nf_crt_dynamic_imaging/motion_static/phantoms/moby_truth.py", line 90, in read_indicators
+    with h5py.File(path, "r") as f:
+         ^^^^^^^^^^^^^^^^^^^^
+  File "/work/11803/zc7665/vista/envs/nf-crt/lib/python3.11/site-packages/h5py/_hl/files.py", line 555, in __init__
+    fid = make_fid(name, mode, userblock_size, fapl, fcpl, swmr=swmr)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/11803/zc7665/vista/envs/nf-crt/lib/python3.11/site-packages/h5py/_hl/files.py", line 232, in make_fid
+    fid = h5f.open(name, flags, fapl=fapl)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "h5py/_objects.pyx", line 54, in h5py._objects.with_phil.wrapper
+  File "h5py/_objects.pyx", line 55, in h5py._objects.with_phil.wrapper
+  File "h5py/h5f.pyx", line 106, in h5py.h5f.open
+FileNotFoundError: [Errno 2] Unable to synchronously open file (unable to open file: name = '/work/03453/villa13/vista/proj/moby-data/indicator/indicator_00000.h5', errno = 2, error message = 'No such file or directory', flags = 0, o_flags = 0)
+
+[    889 s] point curves: 50 phase files
+[   1348 s] point curves: 100 phase files
+[   1781 s] point curves: 150 phase files
+[   2222 s] point curves: 200 phase files
+[   2230 s] done: motion_static/results/mobyx_truth_checks_20261216_rerun/checks.json; step errors: {'orientation': "FileNotFoundError: [Errno 2] Unable to synchronously open file (unable to open file: name = '/work/03453/villa13/vista/proj/moby-data/indicator/indicator_00000.h5', errno = 2, error message = 'No such file or directory', flags = 0, o_flags = 0)"}
+	Command being timed: "/work/11803/zc7665/vista/envs/nf-crt/bin/python -m motion_static.evaluation.moby_truth_checks --data-root /work/11803/zc7665/vista/dce-mobyx-pipeline2 --old-data-root /work/03453/villa13/vista/proj/moby-data --out motion_static/results/mobyx_truth_checks_20261216_rerun"
+	User time (seconds): 2503.23
+	System time (seconds): 36.23
+	Percent of CPU this job got: 113%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 37:11.10
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 1880960
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 818
+	Minor (reclaiming a frame) page faults: 8295137
+	Voluntary context switches: 169393
+	Involuntary context switches: 8999
+	Swaps: 0
+	File system inputs: 151210312
+	File system outputs: 9984
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 65536
+	Exit status: 0

@@ -1,0 +1,2660 @@
+{
+  "data_root": "/work/11803/zc7665/vista/dce-mobyx-pipeline2",
+  "summary": {
+    "p0": {
+      "files": 200,
+      "header_errors": [
+        "p0_00038.h5"
+      ],
+      "files_with_failed_reads": [
+        "p0_00035.h5",
+        "p0_00036.h5",
+        "p0_00037.h5"
+      ],
+      "failed_entries": 47,
+      "bad_chunks": 88,
+      "nonfinite": 1
+    },
+    "p0_ref": {
+      "files": 200,
+      "header_errors": [],
+      "files_with_failed_reads": [
+        "p0_00035_ref.h5",
+        "p0_00036_ref.h5",
+        "p0_00037_ref.h5"
+      ],
+      "failed_entries": 58,
+      "bad_chunks": 115,
+      "nonfinite": 2
+    },
+    "disp": {
+      "files": 200,
+      "header_errors": [],
+      "files_with_failed_reads": [],
+      "failed_entries": 0,
+      "bad_chunks": 0,
+      "nonfinite": 0
+    },
+    "indicator": {
+      "files": 400,
+      "header_errors": [],
+      "files_with_failed_reads": [],
+      "failed_entries": 0,
+      "bad_chunks": 0,
+      "nonfinite": 0
+    }
+  },
+  "problems": [
+    {
+      "kind": "p0",
+      "file": "p0_00035.h5",
+      "header_error": null,
+      "failures": [
+        {
+          "dataset": "p0",
+          "entry": 1,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                0,
+                186,
+                50,
+                1
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 4,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                124,
+                124,
+                50,
+                4
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 5,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                62,
+                0,
+                150,
+                5
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 8,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                124,
+                0,
+                50,
+                8
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 9,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                186,
+                124,
+                100,
+                9
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 10,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                186,
+                124,
+                150,
+                10
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 16,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                124,
+                124,
+                50,
+                16
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                124,
+                186,
+                50,
+                16
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                186,
+                0,
+                50,
+                16
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 20,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                186,
+                186,
+                100,
+                20
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 21,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                0,
+                0,
+                50,
+                21
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                186,
+                124,
+                100,
+                21
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 22,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                0,
+                186,
+                0,
+                22
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                62,
+                0,
+                50,
+                22
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 23,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                0,
+                0,
+                50,
+                23
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                0,
+                62,
+                100,
+                23
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 29,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                0,
+                0,
+                150,
+                29
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                0,
+                124,
+                0,
+                29
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                0,
+                186,
+                50,
+                29
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 32,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                62,
+                186,
+                50,
+                32
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                124,
+                0,
+                50,
+                32
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                124,
+                0,
+                150,
+                32
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                124,
+                124,
+                50,
+                32
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                186,
+                0,
+                50,
+                32
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                186,
+                62,
+                50,
+                32
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 38,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                0,
+                186,
+                0,
+                38
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                62,
+                0,
+                50,
+                38
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 39,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                0,
+                62,
+                100,
+                39
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "p0",
+      "file": "p0_00036.h5",
+      "header_error": null,
+      "failures": [
+        {
+          "dataset": "p0",
+          "entry": 1,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 4,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                124,
+                124,
+                50,
+                4
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 5,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                62,
+                0,
+                150,
+                5
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 6,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                0,
+                62,
+                50,
+                6
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 8,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                186,
+                0,
+                50,
+                8
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 10,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                186,
+                124,
+                150,
+                10
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 16,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                124,
+                0,
+                50,
+                16
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                124,
+                124,
+                50,
+                16
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 20,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                186,
+                186,
+                100,
+                20
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 21,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                0,
+                0,
+                50,
+                21
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 22,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                0,
+                186,
+                0,
+                22
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 23,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                0,
+                0,
+                50,
+                23
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 29,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                0,
+                186,
+                100,
+                29
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 32,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                62,
+                186,
+                0,
+                32
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                124,
+                0,
+                0,
+                32
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                124,
+                0,
+                100,
+                32
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                124,
+                124,
+                0,
+                32
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                124,
+                186,
+                0,
+                32
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                124,
+                186,
+                100,
+                32
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                186,
+                62,
+                0,
+                32
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                186,
+                62,
+                100,
+                32
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                186,
+                124,
+                0,
+                32
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 36,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                186,
+                186,
+                150,
+                36
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 37,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                186,
+                124,
+                150,
+                37
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 38,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                0,
+                186,
+                50,
+                38
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                62,
+                0,
+                100,
+                38
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 39,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                0,
+                0,
+                100,
+                39
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                0,
+                62,
+                150,
+                39
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "p0",
+      "file": "p0_00037.h5",
+      "header_error": null,
+      "failures": [
+        {
+          "dataset": "p0",
+          "entry": 1,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 4,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                124,
+                124,
+                50,
+                4
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 5,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                62,
+                0,
+                150,
+                5
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 8,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                124,
+                124,
+                50,
+                8
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                186,
+                0,
+                50,
+                8
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 9,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                186,
+                124,
+                100,
+                9
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 10,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                186,
+                124,
+                150,
+                10
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 12,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                0,
+                62,
+                150,
+                12
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                0,
+                124,
+                100,
+                12
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                0,
+                186,
+                150,
+                12
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 16,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                62,
+                186,
+                50,
+                16
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                124,
+                0,
+                50,
+                16
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                124,
+                124,
+                50,
+                16
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                124,
+                186,
+                50,
+                16
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                186,
+                0,
+                50,
+                16
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                186,
+                62,
+                50,
+                16
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 21,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                0,
+                0,
+                50,
+                21
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                186,
+                124,
+                100,
+                21
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 22,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                62,
+                0,
+                50,
+                22
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 23,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                0,
+                0,
+                50,
+                23
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 29,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                0,
+                0,
+                150,
+                29
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 32,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                62,
+                186,
+                50,
+                32
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                124,
+                0,
+                50,
+                32
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                124,
+                0,
+                150,
+                32
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                124,
+                186,
+                50,
+                32
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                124,
+                186,
+                150,
+                32
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                186,
+                0,
+                50,
+                32
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                186,
+                62,
+                50,
+                32
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                186,
+                62,
+                150,
+                32
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 36,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                186,
+                186,
+                100,
+                36
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 38,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                62,
+                0,
+                50,
+                38
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "p0",
+      "file": "p0_00038.h5",
+      "header_error": "Unable to synchronously open file (bad object header version number)",
+      "failures": []
+    },
+    {
+      "kind": "p0_ref",
+      "file": "p0_00035_ref.h5",
+      "header_error": null,
+      "failures": [
+        {
+          "dataset": "p0",
+          "entry": 0,
+          "error": "Can't synchronously read data (wrong B-tree signature)",
+          "chunks": [
+            {
+              "start": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "error": "Can't synchronously read data (wrong B-tree signature)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 1,
+          "error": "Can't synchronously read data (wrong B-tree signature)",
+          "chunks": [
+            {
+              "start": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "error": "Can't synchronously read data (wrong B-tree signature)"
+            },
+            {
+              "start": [
+                0,
+                186,
+                100,
+                1
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 2,
+          "error": "Can't synchronously read data (wrong B-tree signature)",
+          "chunks": [
+            {
+              "start": [
+                0,
+                0,
+                0,
+                2
+              ],
+              "error": "Can't synchronously read data (wrong B-tree signature)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 3,
+          "error": "Can't synchronously read data (wrong B-tree signature)",
+          "chunks": [
+            {
+              "start": [
+                0,
+                0,
+                0,
+                3
+              ],
+              "error": "Can't synchronously read data (wrong B-tree signature)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 4,
+          "error": "Can't synchronously read data (wrong B-tree signature)",
+          "chunks": [
+            {
+              "start": [
+                0,
+                0,
+                0,
+                4
+              ],
+              "error": "Can't synchronously read data (wrong B-tree signature)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 5,
+          "error": "Can't synchronously read data (wrong B-tree signature)",
+          "chunks": [
+            {
+              "start": [
+                0,
+                0,
+                0,
+                5
+              ],
+              "error": "Can't synchronously read data (wrong B-tree signature)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 6,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                0,
+                62,
+                50,
+                6
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 8,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                124,
+                0,
+                50,
+                8
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                124,
+                124,
+                50,
+                8
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                186,
+                0,
+                50,
+                8
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 9,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                186,
+                124,
+                100,
+                9
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 12,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                0,
+                62,
+                150,
+                12
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 16,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                124,
+                0,
+                100,
+                16
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                124,
+                186,
+                100,
+                16
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                186,
+                0,
+                100,
+                16
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                186,
+                62,
+                100,
+                16
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 21,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                0,
+                0,
+                100,
+                21
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                186,
+                124,
+                100,
+                21
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 22,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                0,
+                186,
+                0,
+                22
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                62,
+                0,
+                50,
+                22
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 23,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                0,
+                62,
+                100,
+                23
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 29,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                0,
+                0,
+                150,
+                29
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                0,
+                124,
+                0,
+                29
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                0,
+                186,
+                50,
+                29
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 32,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                62,
+                186,
+                50,
+                32
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                124,
+                0,
+                50,
+                32
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                124,
+                0,
+                150,
+                32
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                124,
+                186,
+                150,
+                32
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                186,
+                0,
+                150,
+                32
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                186,
+                62,
+                150,
+                32
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 36,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                186,
+                186,
+                100,
+                36
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 37,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                186,
+                124,
+                100,
+                37
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 38,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                62,
+                0,
+                50,
+                38
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "p0_ref",
+      "file": "p0_00036_ref.h5",
+      "header_error": null,
+      "failures": [
+        {
+          "dataset": "p0",
+          "entry": 0,
+          "error": "Can't synchronously read data (wrong B-tree signature)",
+          "chunks": [
+            {
+              "start": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "error": "Can't synchronously read data (wrong B-tree signature)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 1,
+          "error": "Can't synchronously read data (wrong B-tree signature)",
+          "chunks": [
+            {
+              "start": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "error": "Can't synchronously read data (wrong B-tree signature)"
+            },
+            {
+              "start": [
+                0,
+                124,
+                0,
+                1
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 2,
+          "error": "Can't synchronously read data (wrong B-tree signature)",
+          "chunks": [
+            {
+              "start": [
+                0,
+                0,
+                0,
+                2
+              ],
+              "error": "Can't synchronously read data (wrong B-tree signature)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 3,
+          "error": "Can't synchronously read data (wrong B-tree signature)",
+          "chunks": [
+            {
+              "start": [
+                0,
+                0,
+                0,
+                3
+              ],
+              "error": "Can't synchronously read data (wrong B-tree signature)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 4,
+          "error": "Can't synchronously read data (wrong B-tree signature)",
+          "chunks": [
+            {
+              "start": [
+                0,
+                0,
+                0,
+                4
+              ],
+              "error": "Can't synchronously read data (wrong B-tree signature)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 5,
+          "error": "Can't synchronously read data (wrong B-tree signature)",
+          "chunks": [
+            {
+              "start": [
+                0,
+                0,
+                0,
+                5
+              ],
+              "error": "Can't synchronously read data (wrong B-tree signature)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 6,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                0,
+                62,
+                100,
+                6
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 8,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                124,
+                0,
+                100,
+                8
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                186,
+                0,
+                100,
+                8
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 9,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                186,
+                124,
+                150,
+                9
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 10,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                186,
+                186,
+                0,
+                10
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 12,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                0,
+                124,
+                0,
+                12
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                0,
+                124,
+                150,
+                12
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                62,
+                0,
+                0,
+                12
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 16,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                62,
+                186,
+                100,
+                16
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                124,
+                0,
+                100,
+                16
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                124,
+                186,
+                100,
+                16
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                186,
+                0,
+                100,
+                16
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                186,
+                62,
+                100,
+                16
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 20,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                186,
+                186,
+                150,
+                20
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 21,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                0,
+                0,
+                100,
+                21
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                186,
+                124,
+                150,
+                21
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 22,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                0,
+                186,
+                50,
+                22
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                62,
+                0,
+                100,
+                22
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 23,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                0,
+                0,
+                100,
+                23
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                0,
+                62,
+                150,
+                23
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 29,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                0,
+                62,
+                0,
+                29
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                0,
+                124,
+                50,
+                29
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                0,
+                186,
+                100,
+                29
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 32,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                62,
+                186,
+                0,
+                32
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                62,
+                186,
+                100,
+                32
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                124,
+                0,
+                0,
+                32
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                124,
+                0,
+                100,
+                32
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                124,
+                124,
+                0,
+                32
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                124,
+                186,
+                0,
+                32
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                124,
+                186,
+                100,
+                32
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                186,
+                0,
+                0,
+                32
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                186,
+                0,
+                100,
+                32
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                186,
+                62,
+                0,
+                32
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                186,
+                62,
+                100,
+                32
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                186,
+                124,
+                0,
+                32
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 36,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                186,
+                186,
+                150,
+                36
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 37,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                186,
+                124,
+                150,
+                37
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 38,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                0,
+                186,
+                50,
+                38
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                62,
+                0,
+                100,
+                38
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 39,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                0,
+                0,
+                100,
+                39
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                0,
+                62,
+                150,
+                39
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "p0_ref",
+      "file": "p0_00037_ref.h5",
+      "header_error": null,
+      "failures": [
+        {
+          "dataset": "p0",
+          "entry": 1,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                0,
+                186,
+                50,
+                1
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 5,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                62,
+                0,
+                150,
+                5
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 6,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                0,
+                62,
+                50,
+                6
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 8,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                124,
+                124,
+                50,
+                8
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                186,
+                0,
+                50,
+                8
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 9,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                186,
+                124,
+                100,
+                9
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 10,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                186,
+                124,
+                150,
+                10
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 12,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                0,
+                62,
+                150,
+                12
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                0,
+                186,
+                150,
+                12
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 16,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                62,
+                186,
+                50,
+                16
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                124,
+                0,
+                50,
+                16
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                124,
+                124,
+                50,
+                16
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                186,
+                62,
+                50,
+                16
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 20,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                186,
+                186,
+                100,
+                20
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 21,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                0,
+                0,
+                50,
+                21
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                186,
+                124,
+                100,
+                21
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 23,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                0,
+                0,
+                50,
+                23
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 29,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                0,
+                0,
+                150,
+                29
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                0,
+                124,
+                0,
+                29
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 32,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                62,
+                186,
+                50,
+                32
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                62,
+                186,
+                150,
+                32
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                124,
+                0,
+                50,
+                32
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                124,
+                0,
+                150,
+                32
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                124,
+                124,
+                50,
+                32
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                124,
+                186,
+                50,
+                32
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                124,
+                186,
+                150,
+                32
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                186,
+                0,
+                50,
+                32
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                186,
+                62,
+                50,
+                32
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 36,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                186,
+                186,
+                100,
+                36
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 37,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                186,
+                124,
+                100,
+                37
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 38,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                0,
+                186,
+                0,
+                38
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            },
+            {
+              "start": [
+                62,
+                0,
+                50,
+                38
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        },
+        {
+          "dataset": "p0",
+          "entry": 39,
+          "error": "Can't synchronously read data (filter returned failure during read)",
+          "chunks": [
+            {
+              "start": [
+                0,
+                0,
+                50,
+                39
+              ],
+              "error": "Can't synchronously read data (filter returned failure during read)"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "seconds": 154.83468508720398
+}

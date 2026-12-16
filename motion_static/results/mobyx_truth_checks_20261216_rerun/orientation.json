@@ -1,0 +1,32 @@
+{
+  "old_file": "/Users/zeyuchang/Data/dce-moby/indicator/indicator_00000.h5",
+  "tissues": {
+    "liver": {
+      "new_voxels": 174146,
+      "old_voxels": 174146,
+      "dice_as_stored": 0.4840536101891516,
+      "dice_x_and_y_swapped": 1.0
+    },
+    "tumor": {
+      "new_voxels": 5346,
+      "old_voxels": 5346,
+      "dice_as_stored": 0.0,
+      "dice_x_and_y_swapped": 1.0
+    },
+    "tumor_core": {
+      "new_voxels": 1621,
+      "old_voxels": 1621,
+      "dice_as_stored": 0.0,
+      "dice_x_and_y_swapped": 1.0
+    },
+    "artery": {
+      "new_voxels": 5714,
+      "old_voxels": 5714,
+      "dice_as_stored": 0.004725236261813091,
+      "dice_x_and_y_swapped": 1.0
+    }
+  },
+  "new_file": "dce-mobyx/pipeline2/indicator/indicator_00000_ref.h5 (copied from Vista 2026-12-16)",
+  "note": "run locally with moby_truth_checks.orientation: the old Vista folder proj/moby-data no longer exists; old file = the local copy ~/Data/dce-moby/indicator/indicator_00000.h5",
+  "code_commit": "6fbb7c7b7996602503cde8f4682486d5110b74ca"
+}

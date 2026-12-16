@@ -28,10 +28,10 @@ from .moby_slice import SHARED_ATTRIBUTES, check_same, find_phases, read_attribu
 TRUTH_TISSUES = ("artery", "tumor", "tumor_core")
 # Indicators are partial volumes; "chi = 1" (wholly inside) allows for float rounding.
 FULL = 1 - 1e-6
-# File component of the model's x, y and z displacement. The generator's comment says the
-# components follow the layout of the old `motion_vectors.h5` (which stores (uy, ux, uz));
-# the order below must be confirmed by moby_truth_checks (warp of p0 against p0_ref, eq. 1)
-# before any motion score is reported.
+# File component of the model's x, y and z displacement. Confirmed 2026-12-16 by
+# moby_truth_checks (warp of p0 against p0_ref, eq. 1; PROGRESS.md): the file's components
+# follow its own x, y, z axes with the forward sign, best of the 48 orders and signs at
+# phases 25 and 130, residual smallest at the nominal size (scale 1.0-1.1).
 DISPLACEMENT_COMPONENTS = (0, 1, 2)
 # Half width (voxels) of the box around the tumor-core centroid in which artery pieces
 # are taken, as `plot_TAC.py` in the data folder (slices int(c - 40) to int(c + 40)).

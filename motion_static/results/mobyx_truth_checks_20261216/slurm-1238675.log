@@ -1,0 +1,78 @@
+
+Lmod is automatically replacing "nvidia/24.7" with "gcc/15.1.0".
+
+
+Due to MODULEPATH changes, the following have been reloaded:
+  1) openmpi/5.0.5
+
+The following have been reloaded with a version change:
+  1) nvpl/24.7 => nvpl/26.9
+
+code commit: 4ca20929fee291f93dcdcdf74447b1c5cc9d8e59; BLAS threads: 144; torch threads: 16
+[     13 s] files: {'p0': {'files': 200, 'failed': [{'file': 'p0_00038.h5', 'error': 'Unable to synchronously open file (bad object header version number)'}]}, 'p0_ref': {'files': 200, 'failed': []}, 'disp': {'files': 200, 'failed': []}, 'indicator': {'files': 400, 'failed': []}}
+[     15 s] inventory: {'p0_ref_phases': 200, 'frames': 14401, 'p0_phases_unreadable': [38], 'p0_phases_differing_from_p0_ref': [], 'largest_time_deviation_s': 2.4414062522737368e-05, 'phases_cycle': True, 'frames_per_phase': [72, 73], 'shape': [248, 248, 200], 'spacing': [0.15000000000000002, 0.15000000000000002, 0.15], 'fov': [[0.0, 37.2], [0.0, 37.2], [26.25, 56.25]], 'disp_phases': 200, 'indicator_phases': 200, 'indicator_ref_phases': 200}
+[     43 s] reference indicators: phase 50
+[     71 s] reference indicators: phase 100
+[     98 s] reference indicators: phase 150
+[    127 s] indicators: {'artery': 0, 'liver': 0, 'tumor': 0, 'tumor_core': 0}
+[    146 s] phase 0: {'frames': 73, 'p0_ref_minus_p0_largest': 0.0, 'relative_to_frame_max': 0.0, 'u0_largest_mm': 0.0}
+[    150 s] background frame 0
+[    154 s] background frame 1600
+[    158 s] background frame 14400
+[    159 s] displacement sizes: phase 0
+[    204 s] displacement sizes: phase 50
+[    248 s] displacement sizes: phase 100
+[    293 s] displacement sizes: phase 150
+[    344 s] warp phase 25 entry 0: best [0, 1, 2] [1, 1, 1] ratio 0.447; identity 0.447
+[    350 s] warp phase 25 entry 8: best [0, 1, 2] [1, 1, 1] ratio 0.458; identity 0.458
+[    357 s] warp phase 50 entry 0: best [0, 2, 1] [-1, -1, -1] ratio 1.000; identity 1.000
+[    363 s] warp phase 50 entry 8: best [0, 2, 1] [-1, -1, -1] ratio 1.000; identity 1.000
+[    370 s] warp phase 100 entry 0: best [1, 0, 2] [-1, -1, -1] ratio 1.000; identity 1.000
+[    375 s] warp phase 100 entry 8: best [1, 0, 2] [-1, -1, -1] ratio 1.000; identity 1.000
+[    381 s] warp phase 130 entry 0: best [0, 1, 2] [1, 1, 1] ratio 0.445; identity 0.445
+[    387 s] warp phase 130 entry 8: best [0, 1, 2] [1, 1, 1] ratio 0.455; identity 0.455
+[    439 s] lesion margins done
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/work/11803/zc7665/vista/nf_crt_dynamic_imaging/motion_static/evaluation/moby_truth_checks.py", line 383, in <module>
+    main()
+  File "/work/11803/zc7665/vista/nf_crt_dynamic_imaging/motion_static/evaluation/moby_truth_checks.py", line 373, in main
+    times, curves = point_curves(root, union, started)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/11803/zc7665/vista/nf_crt_dynamic_imaging/motion_static/evaluation/moby_truth_checks.py", line 300, in point_curves
+    values = f["p0"][box + (slice(None),)]  # (bx, by, bz, entries)
+             ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "h5py/_objects.pyx", line 54, in h5py._objects.with_phil.wrapper
+  File "h5py/_objects.pyx", line 55, in h5py._objects.with_phil.wrapper
+  File "/work/11803/zc7665/vista/envs/nf-crt/lib/python3.11/site-packages/h5py/_hl/dataset.py", line 872, in __getitem__
+    return self._fast_reader.read(args)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "h5py/_objects.pyx", line 54, in h5py._objects.with_phil.wrapper
+  File "h5py/_objects.pyx", line 55, in h5py._objects.with_phil.wrapper
+  File "h5py/_selector.pyx", line 393, in h5py._selector.Reader.read
+OSError: Can't synchronously read data (filter returned failure during read)
+Command exited with non-zero status 1
+	Command being timed: "/work/11803/zc7665/vista/envs/nf-crt/bin/python -m motion_static.evaluation.moby_truth_checks --data-root /work/11803/zc7665/vista/dce-mobyx-pipeline2 --out motion_static/results/mobyx_truth_checks_20261216"
+	User time (seconds): 2069.83
+	System time (seconds): 26.57
+	Percent of CPU this job got: 282%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 12:21.43
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 1147328
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 495
+	Minor (reclaiming a frame) page faults: 7426896
+	Voluntary context switches: 66000
+	Involuntary context switches: 5159
+	Swaps: 0
+	File system inputs: 51115600
+	File system outputs: 4480
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 65536
+	Exit status: 1
