@@ -23,7 +23,14 @@ Checks, written to OUT/checks.json (and printed):
    {p > epsilon max p}: voxels, connected parts (26-connected), the largest part's share and
    its enclosed holes. For the choice of epsilon.
 8. Reference points of eq. 10 with 6- and 26-connected artery pieces, and p_ref at those
-   points over all frames (OUT/truth_curves.npz, OUT/truth_curves.png).
+   points over all frames (OUT/truth_curves.npz, OUT/truth_curves.png); entries that cannot be
+   read are NaN and listed.
+9. Orientation against the old data (--old-data-root): Dice of the phase-0 indicators with the
+   new reference indicators, as stored and with x and y swapped.
+10. Equation 1 at the phase of largest motion, identity component order: the residual for
+   scaled displacements s u (s = 0 is the unwarped difference), on the whole grid, the body
+   interior (p_ref > 0 eroded by 3 voxels), its 3-voxel edge band and outside the body.
+Each step records its own error and the next step still runs.
 """
 import argparse
 from itertools import permutations, product
@@ -35,7 +42,9 @@ import re
 
 import h5py
 import numpy as np
-from scipy.ndimage import binary_fill_holes, generate_binary_structure, label, map_coordinates
+import traceback
+
+from scipy.ndimage import binary_erosion, binary_fill_holes, generate_binary_structure, label, map_coordinates
 
 from .moby_gifs import git_commit
 from .plots import pyplot
@@ -45,6 +54,10 @@ from ..phantoms.moby_truth import FULL, PhaseDisplacements, indicator_files, rea
 
 
 OLD_BOX = dict(start=[93, 161, 65], shape=[64, 64, 64])
+# The old box with x and y swapped: the new lesion lies at the old one's (y, x) position.
+CANDIDATE_BOXES = {"old": OLD_BOX, "old_with_x_and_y_swapped": dict(start=[161, 93, 65], shape=[64, 64, 64])}
+WARP_SCALES = [0.0, 0.5, 0.75, 0.9, 1.0, 1.1, 1.25, 1.5]
+EDGE_VOXELS = 3
 EPSILONS = [0.0, 1e-6, 1e-5, 1e-4, 1e-3, 3e-3, 1e-2, 3e-2, 1e-1]
 WARP_STRIDE = 2
 # Entries of a phase file for the warp check: before injection and near the AIF peak (t about 44 s).
@@ -250,10 +263,60 @@ def lesion_margins(root, started):
         union = present if union is None else union | present
     indices = np.nonzero(union)
     low, high = np.array([a.min() for a in indices]), np.array([a.max() for a in indices])
-    start, shape = np.array(OLD_BOX["start"]), np.array(OLD_BOX["shape"])
+    boxes = {}
+    for name, box in CANDIDATE_BOXES.items():
+        start, shape = np.array(box["start"]), np.array(box["shape"])
+        boxes[name] = dict(box, margin_low=(low - start).tolist(), margin_high=(start + shape - 1 - high).tolist())
     log("lesion margins done", started)
-    return dict(lesion_union_low=low.tolist(), lesion_union_high=high.tolist(), old_box=OLD_BOX,
-                margin_low=(low - start).tolist(), margin_high=(start + shape - 1 - high).tolist())
+    return dict(lesion_union_low=low.tolist(), lesion_union_high=high.tolist(), boxes=boxes)
+
+
+def orientation(root, old_root, started):
+    """Dice of the new reference indicators with the old data's phase-0 indicators (> 0.5)."""
+    old_path = Path(old_root) / "indicator" / "indicator_00000.h5"
+    tissues = ("liver", "tumor", "tumor_core", "artery")
+    new = read_indicators(indicator_files(root, reference=True)[0], tissues)
+    old = read_indicators(old_path, tissues)
+    def dice(a, b):
+        total = np.count_nonzero(a) + np.count_nonzero(b)
+        return float(2 * np.count_nonzero(a & b) / total) if total else None
+    result = dict(old_file=str(old_path), tissues={})
+    for tissue in tissues:
+        a, b = new[tissue] > 0.5, old[tissue] > 0.5
+        entry = dict(new_voxels=int(a.sum()), old_voxels=int(b.sum()))
+        if a.shape == b.shape:
+            entry["dice_as_stored"] = dice(a, b)
+        if a.shape == b.transpose(1, 0, 2).shape:
+            entry["dice_x_and_y_swapped"] = dice(a, b.transpose(1, 0, 2))
+        result["tissues"][tissue] = entry
+    log(f"orientation: {result['tissues']}", started)
+    return result
+
+
+def warp_diagnostics(root, phase, started):
+    """Equation 1 residual for scaled displacements, by region (see the module docstring)."""
+    u = PhaseDisplacements(root, components=(0, 1, 2)).read(phase).astype(np.float64)
+    spacing = float(PhaseDisplacements(root).geometry["spacing"][0])
+    rows = []
+    with h5py.File(phase_file(root, phase), "r") as a, h5py.File(phase_file(root, phase, True), "r") as b:
+        for m in [m for m in WARP_ENTRIES if m < a["p0"].shape[3]]:
+            p = a["p0"][..., m:m + 1][..., 0].astype(np.float64)
+            p_ref = b["p0"][..., m:m + 1][..., 0].astype(np.float64)
+            body = p_ref > 0
+            interior = binary_erosion(body, iterations=EDGE_VOXELS)
+            regions = dict(grid=np.ones_like(body), interior=interior, edge=body & ~interior, outside=~body)
+            grid = np.indices(p.shape, dtype=np.float64)
+            for scale in WARP_SCALES:
+                warped = map_coordinates(p, [grid[k] + scale * u[..., k] / spacing for k in range(3)],
+                                         order=1, mode="nearest")
+                row = dict(entry=m, scale=scale)
+                for name, mask in regions.items():
+                    unwarped = np.linalg.norm((p - p_ref)[mask])
+                    row[name] = float(np.linalg.norm((warped - p_ref)[mask]) / unwarped) if unwarped else None
+                    row[f"{name}_squared_share"] = float(np.sum((warped - p_ref)[mask] ** 2) / np.sum((warped - p_ref) ** 2))
+                rows.append(row)
+                log(f"warp diagnostics phase {phase} entry {m} scale {scale}: {row}", started)
+    return dict(phase=phase, edge_voxels=EDGE_VOXELS, rows=rows)
 
 
 def background(root, started, phase_count, frames_to_check=BACKGROUND_FRAMES):
@@ -294,18 +357,28 @@ def point_curves(root, points, started):
     low, high = voxels.min(axis=0), voxels.max(axis=0) + 1
     box = tuple(slice(int(a), int(b)) for a, b in zip(low, high))
     local = voxels - low
-    curves = np.empty((len(reference.times), len(points)), dtype=np.float32)
+    curves = np.full((len(reference.times), len(points)), np.nan, dtype=np.float32)
+    unreadable = []
     for k, path in enumerate(reference.paths):
-        with h5py.File(path, "r") as f:
-            values = f["p0"][box + (slice(None),)]  # (bx, by, bz, entries)
         frames = np.flatnonzero(reference.file_of_frame == k)
         entries = reference.index_in_file[frames]
-        curves[frames] = values[local[:, 0], local[:, 1], local[:, 2]][:, entries].T
+        with h5py.File(path, "r") as f:
+            try:
+                values = f["p0"][box + (slice(None),)]  # (bx, by, bz, entries)
+                curves[frames] = values[local[:, 0], local[:, 1], local[:, 2]][:, entries].T
+            except OSError:
+                for frame, entry in zip(frames, entries):  # one entry at a time; skip what fails
+                    try:
+                        values = f["p0"][box + (slice(int(entry), int(entry) + 1),)][..., 0]
+                        curves[frame] = values[local[:, 0], local[:, 1], local[:, 2]]
+                    except OSError as error:
+                        unreadable.append(dict(file=Path(path).name, entry=int(entry), frame=int(frame),
+                                               error=str(error)))
         if (k + 1) % 50 == 0:
             log(f"point curves: {k + 1} phase files", started)
     times = reference.times.copy()
     reference.close()
-    return times, curves
+    return times, curves, unreadable
 
 
 def plot_point_curves(path, times, curves, points):
@@ -326,57 +399,72 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--data-root", required=True)
     parser.add_argument("--out", required=True)
+    parser.add_argument("--old-data-root", help="the earlier moby-data folder, for the orientation check")
     parser.add_argument("--background-frames", type=int, nargs="+", default=BACKGROUND_FRAMES,
                         help="series frames of phase 0 whose background is examined")
     args = parser.parse_args(argv)
     started = time.time()
     root, out = Path(args.data_root), Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    report = dict(data_root=str(root.resolve()), code_commit=git_commit())
+    report = dict(data_root=str(root.resolve()), code_commit=git_commit(), step_errors={})
 
     def save():
         (out / "checks.json").write_text(json.dumps(report, indent=2) + "\n")
 
-    report["files"] = file_health(root)
-    skip_p0 = unreadable_p0_phases(report["files"])
+    def step(name, function, *arguments):
+        """Run one check; on an error record it and go on with the next check."""
+        try:
+            result = function(*arguments)
+        except Exception as error:
+            report["step_errors"][name] = f"{type(error).__name__}: {error}"
+            log(f"{name} FAILED: {report['step_errors'][name]}\n{traceback.format_exc()}", started)
+            result = None
+        save()
+        return result
+
+    report["files"] = step("files", file_health, root)
+    skip_p0 = unreadable_p0_phases(report["files"]) if report["files"] else []
     log(f"files: {report['files']}", started)
-    save()
-    report["inventory"] = inventory(root, skip_p0)
+    report["inventory"] = step("inventory", inventory, root, skip_p0)
     log(f"inventory: {report['inventory']}", started)
-    save()
-    report["indicators"], indicators = indicator_checks(root, started)
-    log(f"indicators: {report['indicators']['reference_phases_differing_count']}", started)
-    save()
+    checked = step("indicators", indicator_checks, root, started)
+    report["indicators"], indicators = checked if checked else (None, None)
     displacements = PhaseDisplacements(root, components=(0, 1, 2))
-    report["phase_0"] = phase_zero_checks(root, displacements)
+    report["phase_0"] = step("phase_0", phase_zero_checks, root, displacements)
     log(f"phase 0: {report['phase_0']}", started)
-    save()
-    report["background"] = background(root, started, report["inventory"]["p0_ref_phases"], args.background_frames)
-    save()
+    phase_count = report["inventory"]["p0_ref_phases"] if report["inventory"] else 200
+    report["background"] = step("background", background, root, started, phase_count, args.background_frames)
     first, _ = read_phase_entry(root, 0, 0)
     body = first > 0  # for the displacement summary only; the scores take epsilon as an input
-    report["displacement_sizes"] = displacement_sizes(displacements, body, started)
-    save()
-    report["equation_1"] = warp_checks(root, report["displacement_sizes"], started, skip_p0)
-    save()
-    report["lesion_margins"] = lesion_margins(root, started)
-    save()
-    report["reference_points"] = {}
-    union = []
-    for connectivity in (6, 26):
-        points, box = reference_points(indicators, float(report["inventory"]["spacing"][0]), connectivity)
-        report["reference_points"][str(connectivity)] = dict(points=points, artery_box=box)
-        for point in points:
-            if all(point["voxel"] != other["voxel"] for other in union):
-                union.append(dict(point, name=f"{point['name']} ({connectivity})"))
-    save()
-    times, curves = point_curves(root, union, started)
-    np.savez_compressed(out / "truth_curves.npz", times=times, curves=curves,
-                        names=np.array([p["name"] for p in union]), voxels=np.array([p["voxel"] for p in union]))
-    plot_point_curves(out / "truth_curves.png", times, curves, union)
+    report["displacement_sizes"] = step("displacement_sizes", displacement_sizes, displacements, body, started)
+    if report["displacement_sizes"]:
+        report["equation_1"] = step("equation_1", warp_checks, root, report["displacement_sizes"], started, skip_p0)
+        largest = max((r for r in report["displacement_sizes"] if r["phase"] not in skip_p0),
+                      key=lambda r: r["body_rms_mm"])["phase"]
+        report["equation_1_diagnostics"] = step("equation_1_diagnostics", warp_diagnostics, root, largest, started)
+    report["lesion_margins"] = step("lesion_margins", lesion_margins, root, started)
+    if args.old_data_root:
+        report["orientation"] = step("orientation", orientation, root, args.old_data_root, started)
+    if indicators is not None:
+        report["reference_points"] = {}
+        union = []
+        for connectivity in (6, 26):
+            points, box = reference_points(indicators, float(report["inventory"]["spacing"][0]), connectivity)
+            report["reference_points"][str(connectivity)] = dict(points=points, artery_box=box)
+            for point in points:
+                if all(point["voxel"] != other["voxel"] for other in union):
+                    union.append(dict(point, name=f"{point['name']} ({connectivity})"))
+        save()
+        curves = step("point_curves", point_curves, root, union, started)
+        if curves:
+            times, values, unreadable = curves
+            report["point_curves_unreadable_entries"] = unreadable
+            np.savez_compressed(out / "truth_curves.npz", times=times, curves=values,
+                                names=np.array([p["name"] for p in union]), voxels=np.array([p["voxel"] for p in union]))
+            plot_point_curves(out / "truth_curves.png", times, values, union)
     report["seconds"] = time.time() - started
     save()
-    log(f"done: {out / 'checks.json'}", started)
+    log(f"done: {out / 'checks.json'}; step errors: {report['step_errors']}", started)
 
 
 if __name__ == "__main__":

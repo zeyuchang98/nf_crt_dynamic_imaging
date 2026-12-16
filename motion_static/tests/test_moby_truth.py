@@ -58,6 +58,26 @@ def designed_indicators(shape):
     return dict(artery=artery, liver=liver, tumor=tumor, tumor_core=core)
 
 
+def corrupt_chunk(path, coordinate):
+    """Make the p0 chunk holding `coordinate` undecodable.
+
+    Random floats do not compress, so HDF5 stores those chunks without lzf (an optional filter);
+    the file first gets compressible values (a few levels). Then the chunk starts with the LZF
+    control byte 0x3F, a back reference 8,192 bytes before the output, which the decoder rejects
+    ("filter returned failure during read")."""
+    with h5py.File(path, "r+") as f:
+        attributes = dict(f["p0"].attrs)
+        values = (np.round(f["p0"][:] * 4) / 4).astype(np.float32)
+        del f["p0"]
+        f.create_dataset("p0", data=values, chunks=CHUNKS, compression="lzf").attrs.update(attributes)
+    with h5py.File(path, "r") as f:
+        info = f["p0"].id.get_chunk_info_by_coord(coordinate)
+    assert info.filter_mask == 0  # stored compressed
+    with path.open("r+b") as f:
+        f.seek(info.byte_offset)
+        f.write(bytes([0x3F, 0xFF]))
+
+
 class TruthFolder(unittest.TestCase):
     def setUp(self):
         self.folder = tempfile.TemporaryDirectory()
@@ -309,9 +329,24 @@ class DataCheckTests(TruthFolder):
     def test_checks_run_through_and_leave_out_an_unreadable_p0_file(self):
         broken = self.root / "p0" / "p0_00002.h5"
         broken.write_bytes(b"\x89HDF\r\n\x1a\n" + bytes(4096))  # a valid signature, nothing else
+        corrupt_chunk(self.root / "p0_ref" / "p0_00001_ref.h5", (10, 10, 6, 1))  # frame 5, at the core point
+        old = self.root / "old" / "indicator"
+        old.mkdir(parents=True)
+        with h5py.File(old / "indicator_00000.h5", "w") as f:  # the old data: x and y swapped
+            for tissue, values in designed_indicators(SHAPE).items():
+                f[tissue] = values.transpose(1, 0, 2)
         out = self.root / "checks"
-        moby_truth_checks.main(["--data-root", str(self.root), "--out", str(out), "--background-frames", "0", "4"])
+        moby_truth_checks.main(["--data-root", str(self.root), "--out", str(out), "--background-frames", "0", "4",
+                                "--old-data-root", str(self.root / "old")])
         report = json.loads((out / "checks.json").read_text())
+        self.assertEqual(report["step_errors"], {})
+        self.assertEqual(report["orientation"]["tissues"]["tumor"]["dice_x_and_y_swapped"], 1.0)
+        self.assertLess(report["orientation"]["tissues"]["artery"]["dice_as_stored"], 0.5)
+        self.assertEqual([(e["file"], e["frame"]) for e in report["point_curves_unreadable_entries"]],
+                         [("p0_00001_ref.h5", 5)])
+        self.assertIn("old_with_x_and_y_swapped", report["lesion_margins"]["boxes"])
+        scales = [row["scale"] for row in report["equation_1_diagnostics"]["rows"]]
+        self.assertEqual(scales[:8], moby_truth_checks.WARP_SCALES)
         self.assertEqual([item["file"] for item in report["files"]["p0"]["failed"]], ["p0_00002.h5"])
         self.assertEqual(report["inventory"]["p0_phases_unreadable"], [2])
         self.assertEqual(report["inventory"]["p0_phases_differing_from_p0_ref"], [])
@@ -324,31 +359,19 @@ class DataCheckTests(TruthFolder):
         self.assertEqual(report["reference_points"]["6"]["artery_box"]["pieces"], 2)
         with np.load(out / "truth_curves.npz") as f:
             self.assertEqual(f["curves"].shape[0], PHASES * FRAMES_PER_PHASE)
-            # The curves are p_ref at the points: frame 5 is entry 1 of phase 1.
+            self.assertTrue(np.all(np.isnan(f["curves"][5])))  # the unreadable entry
+            self.assertEqual(int(np.isnan(f["curves"]).sum()), f["curves"].shape[1])
+            # The curves are p_ref at the points: frame 9 is entry 2 of phase 1.
             voxel = f["voxels"][0]
             with h5py.File(self.root / "p0_ref" / "p0_00001_ref.h5", "r") as g:
-                self.assertEqual(f["curves"][5, 0], g["p0"][voxel[0], voxel[1], voxel[2], 1])
+                self.assertEqual(f["curves"][9, 0], g["p0"][voxel[0], voxel[1], voxel[2], 2])
 
 
 class FileScanTests(TruthFolder):
     def test_scan_finds_a_broken_header_and_a_chunk_that_does_not_decode(self):
         (self.root / "p0" / "p0_00002.h5").write_bytes(b"\x89HDF\r\n\x1a\n" + bytes(4096))
-        path = self.root / "p0_ref" / "p0_00001_ref.h5"
-        with h5py.File(path, "r+") as f:
-            # Random floats do not compress, so HDF5 stores those chunks without lzf (an optional
-            # filter); give this file compressible values (zeros and a few levels).
-            attributes = dict(f["p0"].attrs)
-            values = (np.round(f["p0"][:] * 4) / 4).astype(np.float32)
-            del f["p0"]
-            f.create_dataset("p0", data=values, chunks=CHUNKS, compression="lzf").attrs.update(attributes)
-        with h5py.File(path, "r") as f:  # the chunk holding voxels x 10-19, y 0-9, z 6-11 of entry 3
-            info = f["p0"].id.get_chunk_info_by_coord((10, 0, 6, 3))
-            self.assertEqual(info.filter_mask, 0)  # stored compressed
-        with path.open("r+b") as f:
-            # LZF: control byte 0x3F at the start is a back reference 8,192 bytes before the output,
-            # which the decoder rejects ("filter returned failure during read").
-            f.seek(info.byte_offset)
-            f.write(bytes([0x3F, 0xFF]))
+        # The chunk holding voxels x 10-19, y 0-9, z 6-11 of entry 3.
+        corrupt_chunk(self.root / "p0_ref" / "p0_00001_ref.h5", (10, 0, 6, 3))
         out = self.root / "scan"
         moby_file_scan.main(["--data-root", str(self.root), "--out", str(out), "--workers", "2"])
         report = json.loads((out / "scan.json").read_text())
