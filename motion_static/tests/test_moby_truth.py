@@ -9,7 +9,7 @@ import h5py
 import numpy as np
 import torch
 
-from motion_static.evaluation import moby_truth_checks, moby_truth_scores as scores
+from motion_static.evaluation import moby_file_scan, moby_truth_checks, moby_truth_scores as scores
 from motion_static.evaluation.moby_truth_checks import warp_ratios
 from motion_static.phantoms import moby_source
 from motion_static.phantoms.moby_slice import find_phases
@@ -328,6 +328,44 @@ class DataCheckTests(TruthFolder):
             voxel = f["voxels"][0]
             with h5py.File(self.root / "p0_ref" / "p0_00001_ref.h5", "r") as g:
                 self.assertEqual(f["curves"][5, 0], g["p0"][voxel[0], voxel[1], voxel[2], 1])
+
+
+class FileScanTests(TruthFolder):
+    def test_scan_finds_a_broken_header_and_a_chunk_that_does_not_decode(self):
+        (self.root / "p0" / "p0_00002.h5").write_bytes(b"\x89HDF\r\n\x1a\n" + bytes(4096))
+        path = self.root / "p0_ref" / "p0_00001_ref.h5"
+        with h5py.File(path, "r+") as f:
+            # Random floats do not compress, so HDF5 stores those chunks without lzf (an optional
+            # filter); give this file compressible values (zeros and a few levels).
+            attributes = dict(f["p0"].attrs)
+            values = (np.round(f["p0"][:] * 4) / 4).astype(np.float32)
+            del f["p0"]
+            f.create_dataset("p0", data=values, chunks=CHUNKS, compression="lzf").attrs.update(attributes)
+        with h5py.File(path, "r") as f:  # the chunk holding voxels x 10-19, y 0-9, z 6-11 of entry 3
+            info = f["p0"].id.get_chunk_info_by_coord((10, 0, 6, 3))
+            self.assertEqual(info.filter_mask, 0)  # stored compressed
+        with path.open("r+b") as f:
+            # LZF: control byte 0x3F at the start is a back reference 8,192 bytes before the output,
+            # which the decoder rejects ("filter returned failure during read").
+            f.seek(info.byte_offset)
+            f.write(bytes([0x3F, 0xFF]))
+        out = self.root / "scan"
+        moby_file_scan.main(["--data-root", str(self.root), "--out", str(out), "--workers", "2"])
+        report = json.loads((out / "scan.json").read_text())
+        summary = report["summary"]
+        self.assertEqual(summary["p0"]["header_errors"], ["p0_00002.h5"])
+        self.assertEqual(summary["p0_ref"]["files_with_failed_reads"], ["p0_00001_ref.h5"])
+        self.assertEqual(summary["p0_ref"]["failed_entries"], 1)
+        self.assertEqual(summary["p0_ref"]["bad_chunks"], 1)
+        failure = next(p for p in report["problems"] if p["file"] == "p0_00001_ref.h5")["failures"][0]
+        self.assertEqual(failure["entry"], 3)
+        self.assertEqual(failure["chunks"][0]["start"], [10, 0, 6, 3])
+        self.assertEqual(summary["disp"]["files_with_failed_reads"], [])
+        self.assertEqual(summary["indicator"]["files"], 2 * PHASES)
+        with np.load(out / "frame_stats.npz") as f:
+            self.assertEqual(len(f["p0_ref_maximum"]), PHASES * FRAMES_PER_PHASE)
+            self.assertEqual(int(np.isnan(f["p0_ref_maximum"]).sum()), 1)  # the entry with the bad chunk
+            self.assertEqual(len(f["p0_maximum"]), (PHASES - 1) * FRAMES_PER_PHASE)  # p0_00002 left out
 
 
 class WarpCheckTests(unittest.TestCase):
