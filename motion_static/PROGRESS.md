@@ -4171,3 +4171,6 @@ Open, for the user (asked 2026-12-16): regeneration of phases 35-38 (or training
 the box start (161, 93, 65); epsilon (1e-6 gives B_j = {p_j > 0}); which artery pieces get
 points (connectivity, a minimum size) and the tie rule (now the first voxel in C order); the
 whole-volume run's built-in scoring (about 2.3 h on 64 nodes, RRMSE and the saturated SSIM).
+Decided 2026-12-16: wait for the data owner to regenerate phases 35-38 (no training without
+them); the user contacts the advisor. Once new files arrive: rescan them
+(moby_file_scan), then settle the remaining choices above before the box run.
