@@ -391,6 +391,51 @@ pre-injection level at the AIF peak while $\mu_a$ rises (PROGRESS.md, 2026-12-07
   0.16, 0; E (112, 165), 5.2 mm, 0.75, 92; F (129, 148), 7.7 mm, 1.00, 200 (the Section 3.8
   pixel); G (117, 145), 8.3 mm, 0.72, 68.
 
+### 3.11 3D runs on the new DCE-MOBY data: fit, motion and intensity against the truth
+
+The user's plan of 2026-12-11 (Overleaf `zeyu_motionIntensityNF`,
+`2026_12_11_Plan_3D_Embedding.tex`, eqs. 4-11), for the data in `dce-mobyx/pipeline2`
+($p_j$ data, $p^{\mathrm{ref}}_j$ the same frame in the reference configuration, $u_i$ the
+displacement of phase $i$: $X\mapsto X+u_i(X)$). Implemented (2026-12-16) in
+[evaluation/moby_truth_scores.py](evaluation/moby_truth_scores.py), readers in
+[phantoms/moby_truth.py](phantoms/moby_truth.py). The model is
+$\hat f(x,t)=\hat J(x+\hat d(x,t),t)$ with $\hat d$ the motion branch (mm) and $\hat J$ the
+intensity branch in units of the data divided by $s=\max_{j,x}p_j(x)$.
+
+$$
+\operatorname{nRMSE}(a,b)=\frac{\lVert a-b\rVert_2}{\lVert b-\bar b\rVert_2},
+$$
+
+with $\bar b$ the mean of $b$. Unlike the RRMSE of Section 3.1 the denominator subtracts the
+mean, so the two are not comparable.
+
+- **Body:** $B_j=\{x\in G: p_j(x)>\varepsilon\max_{G}p_j\}$, the maximum over the whole
+  248 x 248 x 200 grid $G$ (a box run scores $B_j$ inside its box); $B=B_0$ (frame 0, $t_0$).
+  $\varepsilon$ is an input, chosen by the user after the data checks.
+- **Fit (eq. 6):** $E_{\mathrm{fit}}=\operatorname{nRMSE}(s\hat f,p)$ over all frames $j$ and
+  $x\in B_j$, one pooled mean; per frame over $B_j$.
+- **Motion (eqs. 7-8):** $e_j(X)=\hat d(X+u_{i(j)}(X),t_j)+u_{i(j)}(X)$ and
+  $E_{\mathrm{mot}}=\bigl(\sum_j\sum_{X\in B}\lvert e_j\rvert^2\bigr)^{1/2}/\bigl(\sum_j\sum_{X\in B}\lvert u_{i(j)}\rvert^2\bigr)^{1/2}$
+  over all frames; $E_{\mathrm{mot}}(j)$ per frame outside phase 0 ($u_0=0$). Uses only $u$.
+  $\hat d$ is queried at $X+u$, which can leave a box run's region; the motion grid then
+  clamps the query to the region edge. These points are counted, not removed.
+- **Intensity (eq. 9):** $E_{\mathrm{int}}=\operatorname{nRMSE}(s\hat J(X,t_j),p^{\mathrm{ref}}_j(X))$
+  over all frames and $X\in B$; per frame.
+- **Points (eq. 10):** for a region $c$, the voxel with $\chi^{\mathrm{ref}}_c=1$ (within
+  $10^{-6}$) farthest from $\{\chi^{\mathrm{ref}}_c<1\}$ (Euclidean distance between voxel
+  centers, on the whole volume); ties go to the first voxel in (x, y, z) C order and are
+  counted. Tumor core and tumor: one point each. Artery: one point per connected piece of
+  the wholly-inside artery voxels in the box of half width 40 voxels around the tumor-core
+  centroid (`plot_TAC.py`: slices $\lfloor c-40\rfloor$ to $\lfloor c+40\rfloor$);
+  connectivity 6 or 26, an input until the user chooses. A box run keeps the points inside
+  its box.
+- **Curves (eq. 11):** $E_k=\operatorname{nRMSE}(s\hat J(X_k,\cdot),p^{\mathrm{ref}}(X_k,\cdot))$
+  over all frames and over $t\in[-36,150]$ s.
+
+Sums are float64 per frame: count, mean, the squared deviations from that mean and the squared
+error. Frames pool by Chan et al.'s update of the mean and squared deviations, so the pooled
+nRMSE does not depend on how frames are split over processes.
+
 ## 4. Existing evaluation conventions to preserve
 
 - **Temporal domain:** midpoint experiments separately evaluate training-grid

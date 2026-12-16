@@ -10,6 +10,10 @@ A frame is returned in the training layout of moby.read_window_entry: (y, x, z),
 divided by one fixed intensity scale. A box read here equals the same frame of an
 extracted box file bit for bit, and its geometry (fov, pixel centers, times) is
 computed the same way, so both give the same coordinates and targets.
+
+The new data (dce-mobyx/pipeline2) also hold `p0_ref/p0_XXXXX_ref.h5`, the same frames
+registered to the reference configuration (the intensity ground truth), in the same
+layout; `kind="p0_ref"` reads those instead of `p0`.
 """
 from pathlib import Path
 
@@ -20,16 +24,25 @@ from .moby import file_sha256, pixel_centers, window_frames
 from .moby_slice import find_phases, frame_order
 
 
+# Folder and file-name suffix of each kind of frame file; the dataset is `p0` in both.
+FRAME_KINDS = {"p0": ("p0", ""), "p0_ref": ("p0_ref", "_ref")}
+
+
 class SourceFrames:
     """The time-sorted frames of the source phase files, restricted to a region.
 
     box_start, box_shape: (x, y, z) first voxel and size in the source volume; both
-    None for the whole volume. Files stay open until close() (or the end of a with block).
+    None for the whole volume. kind: "p0" (training data) or "p0_ref" (reference
+    configuration). Files stay open until close() (or the end of a with block).
     """
 
-    def __init__(self, root, box_start=None, box_shape=None):
+    def __init__(self, root, box_start=None, box_shape=None, kind="p0"):
         self.root = Path(root)
-        files = find_phases(self.root / "p0", "p0", "p0", "resp_phase", None)
+        if kind not in FRAME_KINDS:
+            raise ValueError(f"Unknown frame kind {kind!r}; expected one of {sorted(FRAME_KINDS)}")
+        folder, suffix = FRAME_KINDS[kind]
+        self.kind = kind
+        files = find_phases(self.root / folder, "p0", "p0", "resp_phase", None, suffix=suffix)
         info = frame_order(files)
         self.paths = list(files.values())
         file_of_phase = {phase: k for k, phase in enumerate(files)}

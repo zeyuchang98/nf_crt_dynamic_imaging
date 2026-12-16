@@ -1,6 +1,6 @@
 # Motion and Intensity Separation: Current Progress
 
-Last updated: 2026-12-08.
+Last updated: 2026-12-16.
 
 ## Current status (2026-11-18; 2D items from 2026-10-30)
 
@@ -120,6 +120,11 @@ at the end of this file.
   iteration on the window: DF 0.907 after 25 passes (every frame: 1.024), RRMSE 45.2% (43.6%);
   on the whole series: DF 1.066 after 25 passes in the same time (every frame: 1.126), RRMSE
   33.9% (36.6%), both still falling (last section).
+- **New DCE-MOBY data (2026-12-16):** `dce-mobyx/pipeline2` adds the truth: p0_ref (the frames in
+  the reference configuration), disp (u_i per respiratory phase) and reference indicators. The
+  user's plan of 2026-12-11 (3D embedding of box and whole volume, scores E_fit, E_mot, E_int and
+  point curves, METRICS.md 3.11): readers and score code done and tested; data checks on Vista
+  next; training waits for them (last section).
 - **Open, to decide with the user:** more spatial compression
   for 3D (Umberto, 2026-10-25: e.g. hash-table size); the NF budget under protocol A;
   POUnet as a later baseline.
@@ -4016,3 +4021,61 @@ hyperparameters are stated without a selection rule). The truth stays out of eve
     to a positive weight (with w = 0 the fit can go on into the noise, as on the window); POUnet's
     psi steps (1,000 is the most efficient of the three tried); the weight rule per outer
     iteration if subsets are used with a penalty.
+
+## 3D embedding of the new DCE-MOBY data (2026-12-16): readers and scores done; data checks submitted
+
+The user's plan of 2026-12-11 (Overleaf `zeyu_motionIntensityNF`,
+`2026_12_11_Plan_3D_Embedding.tex`, commit `f27385e`), agreed on 2026-12-16 as stages A
+(code, synthetic tests) and B (data checks on Vista) before any training: the new data
+`/work/03453/villa13/vista/proj/dce-mobyx/pipeline2` (p0, p0_ref = the same frames in the
+reference configuration, disp = u_i, current and reference indicators per respiratory phase),
+the earlier whole-volume and box settings with only the data source changed, and the scores of
+eqs. 6-11 (METRICS.md 3.11). Training of the box and the whole volume (stages C, D) waits for
+the data checks and the user's choices below.
+
+Data facts read from the h5 headers on the login node (metadata only, 2026-12-16):
+- p0 and p0_ref: `p0` (248, 248, 200, 72 or 73) float32, chunks (62, 62, 50, 1), lzf, with the
+  old attributes (`resp_phase`, `fov` [[0, 37.2], [0, 37.2], [26.25, 56.25]], `spacing` 0.15 mm,
+  `wavelength` 800, `dt`, `num_phases`); `time` float32 per file. So the streamed reader of the
+  earlier runs reads the new p0 unchanged.
+- disp: `displacement` (248, 248, 200, 3) float32 mm, chunks (31, 31, 25, 1), attribute `phase`.
+  The generator (`run_optical_model.py`, read as data) writes it from the displacement function
+  on the reference mesh before the mesh moves, with the comment that the components follow the
+  old `motion_vectors.h5` layout (stored there as (uy, ux, uz)); the order is fixed by the
+  data check below before any motion score.
+- indicator: 400 files in one folder, `indicator_XXXXX.h5` (current configuration) and
+  `indicator_XXXXX_ref.h5` (reference), datasets artery, liver, tumor, tumor_core (x, y, z).
+- `plot_TAC.py` (data folder): the box around the tumor-core centroid is slices int(c - 40) to
+  int(c + 40); it does not define artery pieces.
+- Five owner-only files `rerun_0030` ... `rerun_0190` are in the folder (not readable); all 200
+  phase files of each kind exist, the last written 2026-12-09 21:09.
+
+Links (plan, order of work 1): `$WORK/dce-mobyx-pipeline2/{p0,p0_ref,disp,indicator}` are
+symbolic links to the data folders; nothing copied.
+
+Code:
+- [phantoms/moby_slice.py](phantoms/moby_slice.py) `find_phases` takes only files named
+  `{prefix}_<digits>{suffix}.h5`, so `_ref` files are kept apart (old folders found as before).
+- [phantoms/moby_source.py](phantoms/moby_source.py) `SourceFrames(kind="p0_ref")` reads p0_ref
+  with the same frame order and region as p0.
+- [phantoms/moby_truth.py](phantoms/moby_truth.py): `PhaseDisplacements` (u_i of a region,
+  components reordered by `DISPLACEMENT_COMPONENTS`, provisionally (0, 1, 2) until the data
+  check), the indicator readers and `reference_points` (eq. 10; artery connectivity 6 or 26 an
+  input; ties to the first voxel in C order, counted).
+- [evaluation/moby_truth_scores.py](evaluation/moby_truth_scores.py): E_fit, E_mot, E_int and the
+  curve scores (eqs. 6-11) from a run's `model.pt`; `score` per process (respiratory phases split
+  over processes, each u_i read once) writes partial sums, `merge` combines them (no collective
+  call, so the NCCL timeout of the whole-volume run's final gather cannot occur). epsilon and the
+  artery connectivity are required inputs.
+- [evaluation/moby_truth_checks.py](evaluation/moby_truth_checks.py): the data checks (below).
+
+Validated: [tests/test_moby_truth.py](tests/test_moby_truth.py) (8 tests, fake source folders in
+the new layout): current and reference indicator files kept apart; p0_ref frames follow p0's;
+displacement crop and component order; pooled nRMSE of any frame split equals the direct value;
+the eq. 10 points of a ball, a shell and two rods, and 6- against 26-connected pieces; E_mot is 0
+for the exact inverse and 1 for no motion, and displaced points outside the region are counted;
+a tiny streamed run (motion branch given random weights) scored by one and by two processes
+equals a direct whole-array computation to 1e-6 relative (float32 model) and one another to
+1e-12; merge refuses missing or inconsistent partials; the warp check finds the component order
+and signs of a known shift.
+246 tests pass in this machine's `nf-crt` environment (2026-12-16).

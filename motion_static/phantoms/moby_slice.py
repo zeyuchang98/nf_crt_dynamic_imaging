@@ -23,6 +23,7 @@ This file only needs numpy and h5py so it can run on its own on a cluster:
     python moby_slice.py --data-root /path/to/moby-data --box 93 161 65 64 64 64 --output box.h5
 """
 import argparse
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -46,10 +47,17 @@ def check_same(reference, other, source):
             raise ValueError(f"{source}: attribute {name!r} differs from the first file")
 
 
-def find_phases(folder, prefix, dataset_name, phase_attribute, phases):
-    """Map respiratory phase -> file, using the phase stored in the file, not its name."""
+def find_phases(folder, prefix, dataset_name, phase_attribute, phases, suffix=""):
+    """Map respiratory phase -> file, using the phase stored in the file, not its name.
+
+    Only files named exactly `{prefix}_<digits>{suffix}.h5` count: the new data
+    (dce-mobyx/pipeline2) keep `indicator_XXXXX.h5` (current configuration) and
+    `indicator_XXXXX_ref.h5` (reference configuration) in one folder, so a plain
+    `indicator_*.h5` would mix the two.
+    """
+    pattern = re.compile(rf"{re.escape(prefix)}_\d+{re.escape(suffix)}\.h5")
     files = {}
-    for path in sorted(Path(folder).glob(f"{prefix}_*.h5")):
+    for path in sorted(p for p in Path(folder).glob(f"{prefix}_*.h5") if pattern.fullmatch(p.name)):
         with h5py.File(path, "r") as f:
             phase = int(f[dataset_name].attrs[phase_attribute])
         if phase in files:
