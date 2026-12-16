@@ -4079,3 +4079,16 @@ equals a direct whole-array computation to 1e-6 relative (float32 model) and one
 1e-12; merge refuses missing or inconsistent partials; the warp check finds the component order
 and signs of a known shift.
 246 tests pass in this machine's `nf-crt` environment (2026-12-16).
+
+**`p0/p0_00038.h5` does not open (found 2026-12-16).** The first data-check job (1238642, `gg`,
+code `0aa1783`) stopped after 8 s: h5py raises "bad object header version number" for this one
+file. Opening every file's header and attributes on the login node (metadata only): it is the
+only failure among the 200 p0, 200 p0_ref, 200 disp and 400 indicator files. It has the size of
+its neighbours (1,446,147,985 bytes, written 2026-12-09 18:05:38, the same second as
+`p0_ref/p0_00038_ref.h5`, which opens) and a valid HDF5 signature. Its generator log
+(`logs/run_optical_model_0038.log`, 55 KB against 60 KB for phase 37) is owner-only. Only the
+data owner can regenerate it. Training reads all 200 phases (the scan opens every file), so the
+box and whole-volume runs need it; the truth checks do not (they use phase 0's p0, p0_ref, disp
+and the indicators). The checks now open every file first, list the failures, address p0 files
+by name instead of through `find_phases` (which opens every file of the folder) and leave
+unreadable p0 phases out (a test corrupts one fake p0 file and runs the whole check script).

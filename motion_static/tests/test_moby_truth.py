@@ -9,7 +9,7 @@ import h5py
 import numpy as np
 import torch
 
-from motion_static.evaluation import moby_truth_scores as scores
+from motion_static.evaluation import moby_truth_checks, moby_truth_scores as scores
 from motion_static.evaluation.moby_truth_checks import warp_ratios
 from motion_static.phantoms import moby_source
 from motion_static.phantoms.moby_slice import find_phases
@@ -303,6 +303,31 @@ class EndToEndTests(TruthFolder):
                      "--artery-connectivity", "6", "--rank", "1", "--world-size", "2"])
         with self.assertRaises(ValueError):
             scores.main(["merge", "--out", str(self.root / "scores3")])
+
+
+class DataCheckTests(TruthFolder):
+    def test_checks_run_through_and_leave_out_an_unreadable_p0_file(self):
+        broken = self.root / "p0" / "p0_00002.h5"
+        broken.write_bytes(b"\x89HDF\r\n\x1a\n" + bytes(4096))  # a valid signature, nothing else
+        out = self.root / "checks"
+        moby_truth_checks.main(["--data-root", str(self.root), "--out", str(out), "--background-frames", "0", "4"])
+        report = json.loads((out / "checks.json").read_text())
+        self.assertEqual([item["file"] for item in report["files"]["p0"]["failed"]], ["p0_00002.h5"])
+        self.assertEqual(report["inventory"]["p0_phases_unreadable"], [2])
+        self.assertEqual(report["inventory"]["p0_phases_differing_from_p0_ref"], [])
+        self.assertEqual(report["inventory"]["frames"], PHASES * FRAMES_PER_PHASE)
+        self.assertEqual(report["indicators"]["reference_phases_differing_count"]["tumor"], 0)
+        self.assertEqual(report["phase_0"]["u0_largest_mm"], 0.0)
+        self.assertNotIn(2, report["equation_1"]["phases"])
+        self.assertEqual(len(report["equation_1"]["checks"][0]["best"]), 6)
+        self.assertEqual([frame["frame"] for frame in report["background"]], [0, 4])
+        self.assertEqual(report["reference_points"]["6"]["artery_box"]["pieces"], 2)
+        with np.load(out / "truth_curves.npz") as f:
+            self.assertEqual(f["curves"].shape[0], PHASES * FRAMES_PER_PHASE)
+            # The curves are p_ref at the points: frame 5 is entry 1 of phase 1.
+            voxel = f["voxels"][0]
+            with h5py.File(self.root / "p0_ref" / "p0_00001_ref.h5", "r") as g:
+                self.assertEqual(f["curves"][5, 0], g["p0"][voxel[0], voxel[1], voxel[2], 1])
 
 
 class WarpCheckTests(unittest.TestCase):
