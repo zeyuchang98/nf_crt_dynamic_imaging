@@ -128,6 +128,13 @@ Training and sampling ([streaming.py](../streaming.py), [distributed.py](../dist
 - Evaluation: each process scores its own frames from h5 and process 0 combines the sums;
   equal to the one-pass evaluation up to rounding. `output.predictions`, held-out splits
   and the plateau schedule are not supported for streamed data.
+- `"excluded_phases": [..]` (in `data`) leaves out every frame of these respiratory phases
+  (damaged files): they are not trained on, not scored and do not count for the
+  `global_maximum` scale, and their p0 files are never read (known by the number in the
+  file name; their frame times come from their own file if it opens, else from the same
+  phase's p0_ref file). The window, its time bounds and the frame indices stay those of the
+  whole series; `frames` counts the other window frames, and `data.excluded_window_frames`
+  records how many were left out. evaluation/moby_truth_scores.py leaves them out too.
 
 ### Plateau schedule and early stop (dce_moby only)
 
@@ -270,6 +277,16 @@ done (then continued with `--continue`):
 ```bash
 sbatch -p gh -N 64 -t 24:00:00 motion_static/experiments/vista/train_multinode.sbatch motion_static/experiments/dce_moby_whole_full_series.json NAME --continue --segment-minutes 1260
 ```
+[dce_mobyx_box64_full_series.json](dce_mobyx_box64_full_series.json) is the box run's input
+for the new data (`dce-mobyx/pipeline2`, read through the links in
+`$WORK/dce-mobyx-pipeline2`): every setting of `dce_moby_box64_full_series.json`, with the
+box start (161, 93, 65), the old box with x and y swapped as in the new data (the same
+tissue), and `excluded_phases` 35-38, whose files are damaged (PROGRESS.md, 2026-12-16):
+14,113 of the 14,401 window frames are trained on. Chosen by the user on 2026-12-16; the
+phases come back (remove `excluded_phases`) once the data owner has regenerated them and
+they pass `evaluation/moby_file_scan.py`. Not submitted yet; the node count and time limit
+are to be agreed.
+
 3D box data take `"held_out_split": "none"` (embedding) or `"midpoints"` (even window
 frames observed, odd frames only scored, as on the slice); the alternate split and the
 plateau schedule are not implemented for 3D.

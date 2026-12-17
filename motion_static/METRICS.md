@@ -411,7 +411,9 @@ mean, so the two are not comparable.
 
 - **Body:** $B_j=\{x\in G: p_j(x)>\varepsilon\max_{G}p_j\}$, the maximum over the whole
   248 x 248 x 200 grid $G$ (a box run scores $B_j$ inside its box); $B=B_0$ (frame 0, $t_0$).
-  $\varepsilon$ is an input, chosen by the user after the data checks.
+  $\varepsilon$ is an input; the user chose $10^{-6}$ (2026-12-16), which gives
+  $B_j=\{p_j>0\}$ (every sound frame's smallest positive value is at least
+  $2\times10^{-5}\max p_j$).
 - **Fit (eq. 6):** $E_{\mathrm{fit}}=\operatorname{nRMSE}(s\hat f,p)$ over all frames $j$ and
   $x\in B_j$, one pooled mean; per frame over $B_j$.
 - **Motion (eqs. 7-8):** $e_j(X)=\hat d(X+u_{i(j)}(X),t_j)+u_{i(j)}(X)$ and
@@ -428,9 +430,15 @@ mean, so the two are not comparable.
   the wholly-inside artery voxels in the box of half width 40 voxels around the tumor-core
   centroid (`plot_TAC.py`: slices $\lfloor c-40\rfloor$ to $\lfloor c+40\rfloor$);
   connectivity 6 or 26, an input until the user chooses. A box run keeps the points inside
-  its box.
+  its box; the box run on (161, 93, 65) has no artery points (`--artery-connectivity none`,
+  user's choice of 2026-12-16: the main artery's point lies outside that box). The whole
+  volume's artery points are still to be chosen.
 - **Curves (eq. 11):** $E_k=\operatorname{nRMSE}(s\hat J(X_k,\cdot),p^{\mathrm{ref}}(X_k,\cdot))$
   over all frames and over $t\in[-36,150]$ s.
+
+Frames of the run's excluded phases (`data.excluded_phases`; phases 35-38 of the new data,
+damaged files, 2026-12-16) are left out of every score: "all frames" means the other window
+frames.
 
 Sums are float64 per frame: count, mean, the squared deviations from that mean and the squared
 error. Frames pool by Chan et al.'s update of the mean and squared deviations, so the pooled

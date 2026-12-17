@@ -57,6 +57,8 @@ def resolve_settings(data):
     Returns (data settings, run settings). The intensity scale is stored as a number,
     so later inference reuses exactly the training normalization.
     """
+    if "excluded_phases" in data:
+        raise ValueError("excluded_phases needs the source phase files (data.source_root)")
     data = dict(data, file=str(Path(data["file"]).expanduser().resolve()))
     frames = window_frames(data)
     with h5py.File(data["file"], "r") as f:

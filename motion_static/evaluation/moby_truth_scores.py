@@ -20,16 +20,19 @@ the whole grid G (248 x 248 x 200), so a box run scores B_j restricted to its bo
 is not defined in phase 0 (u_0 = 0) and is stored as NaN, while the pooled E_mot sums over
 all frames as eq. 8 does. Points X_k (eq. 10) come from the whole volume's reference
 indicators (phantoms/moby_truth.reference_points); a box run keeps those inside its box.
+`--artery-connectivity none` leaves out the artery points (tumor core and tumor only).
+Frames of the run's excluded phases (data.excluded_phases, moby_source.observed_frames)
+are left out of every score and never read.
 d is queried at X + u, which may leave a box run's region; the motion grid then clamps the
 query to the region's edge. Such points are counted, not removed.
 
 Two steps, so no collective call can time out while processes finish unevenly:
     python -m motion_static.evaluation.moby_truth_scores score --run RUN --out OUT \
-        --epsilon EPS --artery-connectivity {6,26} [--rank R --world-size W] [--device cuda]
+        --epsilon EPS --artery-connectivity {6,26,none} [--rank R --world-size W] [--device cuda]
 writes OUT/partials/rank_R_of_W.npz for the respiratory phases of process R (default
 RANK and WORLD_SIZE from the environment, else 0 and 1), and
     python -m motion_static.evaluation.moby_truth_scores merge --out OUT
-checks that the partials cover every window frame once and writes truth_scores.json,
+checks that the partials cover every scored window frame once and writes truth_scores.json,
 per_frame_scores.csv, tac_curves.npz and two figures.
 """
 import argparse
@@ -44,7 +47,7 @@ import torch
 
 from .moby_gifs import git_commit
 from .plots import pyplot
-from ..phantoms import moby, moby_source
+from ..phantoms import moby_source
 from ..phantoms.moby import file_sha256
 from ..phantoms.moby_truth import PhaseDisplacements, reference_indicators, reference_points
 from ..run import build_model
@@ -205,14 +208,15 @@ def score(args):
     torch.set_num_threads(args.threads)
     queries = ModelQueries(model, args.device, args.batch_points)
 
-    p0 = moby_source.SourceFrames(root, box_start, box_shape, kind="p0")
-    ref = moby_source.SourceFrames(root, box_start, box_shape, kind="p0_ref")
-    whole = moby_source.SourceFrames(root)
+    excluded = data.get("excluded_phases", [])
+    p0 = moby_source.SourceFrames(root, box_start, box_shape, kind="p0", excluded_phases=excluded)
+    ref = moby_source.SourceFrames(root, box_start, box_shape, kind="p0_ref", excluded_phases=excluded)
+    whole = moby_source.SourceFrames(root, excluded_phases=excluded)
     is_box = tuple(p0.shape) != tuple(p0.source_shape)
     if not (np.array_equal(ref.times, p0.times) and np.array_equal(ref.phases, p0.phases)):
         raise ValueError("p0_ref frames do not have the times and phases of p0")
     axes = (p0.x, p0.y, p0.z)
-    window = moby.window_frames(data)
+    window = moby_source.observed_frames(data, p0)  # without the frames of excluded phases
     if window[0] != 0:
         raise ValueError("B = B_0 needs frame 0 (t0) in the window")
 
@@ -224,7 +228,8 @@ def score(args):
     body = np.flatnonzero(first.reshape(-1) > args.epsilon * frame_maximum(0, first))
 
     # X_k from the whole volume's reference indicators; keep those inside the region.
-    all_points, box_info = reference_points(reference_indicators(root), p0.spacing[0], args.artery_connectivity)
+    connectivity = None if args.artery_connectivity == "none" else int(args.artery_connectivity)
+    all_points, box_info = reference_points(reference_indicators(root), p0.spacing[0], connectivity)
     region_start = np.array(p0.box_start)
     kept, dropped = [], []
     for point in all_points:
@@ -252,14 +257,14 @@ def score(args):
     merged = {key: np.concatenate([piece[key] for piece in pieces]) for key in pieces[0]} if pieces else {}
     meta = dict(
         **run_identity(run), source_root=str(root.resolve()), scale=scale, epsilon=args.epsilon,
-        artery_connectivity=args.artery_connectivity, region=dict(box_start=list(p0.box_start), box_shape=list(p0.shape)),
+        artery_connectivity=args.artery_connectivity, excluded_phases=list(excluded), region=dict(box_start=list(p0.box_start), box_shape=list(p0.shape)),
         window_frames=[int(window[0]), int(window[-1])], body_voxels=int(len(body)), points=kept,
         points_outside_region=dropped, artery_box=box_info, phases=[int(p) for p in mine],
         displaced_outside_region=outside, rank=rank, world_size=world, code_commit=git_commit(),
         device=args.device, batch_points=args.batch_points, seconds=time.time() - started)
     (out / "partials").mkdir(parents=True, exist_ok=True)
     np.savez_compressed(out / "partials" / f"rank_{rank}_of_{world}.npz", meta=json.dumps(meta),
-                        times=p0.times[window], phases=window_phases, **merged)
+                        window=window, times=p0.times[window], phases=window_phases, **merged)
     print(f"rank {rank}: wrote {len(merged.get('frames', []))} frames in {time.time() - started:.0f} s", flush=True)
 
 
@@ -268,7 +273,7 @@ def score(args):
 # ---------------------------------------------------------------------------------------
 
 SHARED_META = ("run", "started_at", "model_sha256", "source_root", "scale", "epsilon", "artery_connectivity",
-               "region", "window_frames", "body_voxels", "points", "points_outside_region", "artery_box",
+               "excluded_phases", "region", "window_frames", "body_voxels", "points", "points_outside_region", "artery_box",
                "world_size", "code_commit")
 
 
@@ -284,9 +289,12 @@ def load_partials(out):
     ranks = sorted(meta["rank"] for _, meta in parts)
     if ranks != list(range(world)):
         raise ValueError(f"Partials of ranks {ranks}, expected 0..{world - 1}")
-    for _, meta in parts[1:]:
+    for arrays, meta in parts[1:]:
         for key in SHARED_META:
             if meta[key] != parts[0][1][key]:
+                raise ValueError(f"Partials disagree on {key}")
+        for key in ("window", "times", "phases"):
+            if not np.array_equal(arrays[key], parts[0][0][key]):
                 raise ValueError(f"Partials disagree on {key}")
     return parts
 
@@ -305,14 +313,13 @@ def merge(args):
     out = Path(args.out)
     parts = load_partials(out)
     meta = parts[0][1]
-    first, last = meta["window_frames"]
-    window = np.arange(first, last + 1)
-    keys = [key for key in parts[0][0] if key not in ("times", "phases")]
+    window = parts[0][0]["window"]  # the scored window frames, the same in every partial
+    keys = [key for key in parts[0][0] if key not in ("window", "times", "phases")]
     combined = {key: np.concatenate([arrays[key] for arrays, _ in parts if key in arrays]) for key in keys}
     order = np.argsort(combined["frames"])
     combined = {key: value[order] for key, value in combined.items()}
     if not np.array_equal(combined["frames"], window):
-        raise ValueError("The partials do not cover every window frame exactly once")
+        raise ValueError("The partials do not cover every scored window frame exactly once")
     times, phases = parts[0][0]["times"], parts[0][0]["phases"]  # every process stores the whole window's
 
     fit, intensity, motion = combined["fit"], combined["intensity"], combined["motion"]
@@ -335,7 +342,9 @@ def merge(args):
     report = dict(
         definitions="METRICS.md Section 3.10; plan of 2026-12-11, eqs. 4-11",
         **{key: meta[key] for key in ("run", "started_at", "model_sha256", "source_root", "scale", "epsilon",
-                                      "artery_connectivity", "region", "window_frames", "code_commit")},
+                                      "artery_connectivity", "excluded_phases", "region", "window_frames",
+                                      "code_commit")},
+        scored_frames=int(len(window)),
         processes=meta["world_size"], score_seconds_per_process=[m["seconds"] for _, m in parts],
         body=dict(reference_voxels=meta["body_voxels"], frame_voxels=summary(combined["body_voxels"])),
         fit=dict(nrmse=nrmse_of(combine_stats(fit)), per_frame=summary(fit_frames), worst_frames=worst(fit_frames)),
@@ -407,7 +416,8 @@ def main(argv=None):
     scoring.add_argument("--run", required=True, help="run folder with model.pt and config.json")
     scoring.add_argument("--out", required=True)
     scoring.add_argument("--epsilon", type=float, required=True, help="body threshold: p_j > epsilon max p_j")
-    scoring.add_argument("--artery-connectivity", type=int, choices=(6, 26), required=True)
+    scoring.add_argument("--artery-connectivity", choices=("6", "26", "none"), required=True,
+                         help="artery pieces' connectivity, or none: no artery points")
     scoring.add_argument("--source-root", help="data folder (default: the run's data.source_root)")
     scoring.add_argument("--rank", type=int)
     scoring.add_argument("--world-size", type=int)

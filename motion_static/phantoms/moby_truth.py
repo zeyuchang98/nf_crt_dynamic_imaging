@@ -124,15 +124,16 @@ def reference_points(indicators, spacing, connectivity, half_width=ARTERY_BOX_HA
     box face is not a boundary). Tumor core and tumor shell: one point each. Artery: one
     point per piece, a connected part of the wholly-inside artery voxels in the box of
     `half_width` voxels around the tumor-core centroid; connectivity 6 (faces) or 26
-    (faces, edges and corners).
+    (faces, edges and corners), or None for no artery points.
 
-    indicators: {tissue: (x, y, z)} of the whole volume. Returns a list of dicts.
+    indicators: {tissue: (x, y, z)} of the whole volume. Returns (list of dicts, the
+    artery box's description or None).
     """
-    if connectivity not in (6, 26):
-        raise ValueError(f"connectivity must be 6 or 26, got {connectivity}")
+    if connectivity not in (6, 26, None):
+        raise ValueError(f"connectivity must be 6, 26 or None, got {connectivity}")
     points = []
     depth = {}
-    for tissue in ("tumor_core", "tumor", "artery"):
+    for tissue in ("tumor_core", "tumor") + (("artery",) if connectivity else ()):
         full = indicators[tissue] >= FULL
         depth[tissue] = (full, distance_transform_edt(full))
     for tissue in ("tumor_core", "tumor"):
@@ -140,6 +141,8 @@ def reference_points(indicators, spacing, connectivity, half_width=ARTERY_BOX_HA
         voxel, d, ties = deepest_voxel(full, distance)
         points.append(dict(name=tissue, region=tissue, voxel=list(voxel), depth_voxels=d,
                            depth_mm=d * float(spacing), region_voxels=int(full.sum()), ties=ties))
+    if connectivity is None:
+        return points, None
     box, center = artery_box(indicators["tumor_core"], indicators["artery"].shape, half_width)
     full, distance = depth["artery"]
     structure = generate_binary_structure(3, 1 if connectivity == 6 else 3)

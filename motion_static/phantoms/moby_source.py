@@ -14,6 +14,13 @@ computed the same way, so both give the same coordinates and targets.
 The new data (dce-mobyx/pipeline2) also hold `p0_ref/p0_XXXXX_ref.h5`, the same frames
 registered to the reference configuration (the intensity ground truth), in the same
 layout; `kind="p0_ref"` reads those instead of `p0`.
+
+Excluded phases (`data.excluded_phases`, e.g. damaged files): their frames keep their
+place in the time-sorted series, so frame indices, the window and the time bounds are
+those of the whole series, but they are never read: `observed_frames` leaves them out of
+the window, and read_raw refuses them. Only their times are needed, from their own file
+if it opens, else from the same phase's file of the other kind (p0 and p0_ref of one
+phase hold the same times).
 """
 from pathlib import Path
 
@@ -36,18 +43,23 @@ class SourceFrames:
     configuration). Files stay open until close() (or the end of a with block).
     """
 
-    def __init__(self, root, box_start=None, box_shape=None, kind="p0"):
+    def __init__(self, root, box_start=None, box_shape=None, kind="p0", excluded_phases=()):
         self.root = Path(root)
         if kind not in FRAME_KINDS:
             raise ValueError(f"Unknown frame kind {kind!r}; expected one of {sorted(FRAME_KINDS)}")
         folder, suffix = FRAME_KINDS[kind]
         self.kind = kind
-        files = find_phases(self.root / folder, "p0", "p0", "resp_phase", None, suffix=suffix)
-        info = frame_order(files)
-        self.paths = list(files.values())
+        self.excluded_phases = sorted({int(phase) for phase in excluded_phases})
+        files = find_phases(self.root / folder, "p0", "p0", "resp_phase", None, suffix=suffix,
+                            excluded=self.excluded_phases)
+        # The files that give the excluded phases' times only.
+        self.time_files = {phase: time_file(self.root, kind, phase) for phase in self.excluded_phases}
+        info = frame_order({**files, **self.time_files})
+        self.paths = list(files.values())  # the files frames are read from
         file_of_phase = {phase: k for k, phase in enumerate(files)}
         order = info["order"]
-        self.file_of_frame = np.array([file_of_phase[phase] for phase in info["phase"][order]])
+        # -1: a frame of an excluded phase, never read.
+        self.file_of_frame = np.array([file_of_phase.get(phase, -1) for phase in info["phase"][order]])
         self.index_in_file = info["index"][order]
         self.times = info["times"][order].astype(float)
         self.phases = info["phase"][order]
@@ -83,6 +95,8 @@ class SourceFrames:
     def read_raw(self, frame):
         """p0 of one series frame inside the region, (x, y, z) float32, as stored."""
         k = int(self.file_of_frame[frame])
+        if k < 0:
+            raise ValueError(f"Frame {frame} belongs to the excluded phase {int(self.phases[frame])}")
         if k not in self._handles:
             self._handles[k] = h5py.File(self.paths[k], "r")
         index = int(self.index_in_file[frame])
@@ -112,9 +126,40 @@ class SourceFrames:
         self.close()
 
 
-def open_source(data):
-    """The SourceFrames of a data block: `source_root`, optional `box_start` and `box_shape`."""
-    return SourceFrames(data["source_root"], data.get("box_start"), data.get("box_shape"))
+def time_file(root, kind, phase):
+    """A file holding the frame times of an excluded phase: its own file of `kind` if that
+    opens, else the same phase's file of another kind (p0 and p0_ref files of one phase hold
+    the same times: moby_truth_checks, inventory). The phase is known by the file name."""
+    tried = []
+    for candidate in [kind] + [other for other in FRAME_KINDS if other != kind]:
+        folder, suffix = FRAME_KINDS[candidate]
+        path = Path(root) / folder / f"p0_{phase:05d}{suffix}.h5"
+        if not path.exists():
+            continue
+        try:
+            with h5py.File(path, "r") as f:
+                stored = int(f["p0"].attrs["resp_phase"])
+        except OSError as error:
+            tried.append(f"{path.name}: {error}")
+            continue
+        if stored != phase:
+            raise ValueError(f"{path} stores phase {stored}, not the excluded phase {phase}")
+        return path
+    raise FileNotFoundError(f"No readable file gives the times of excluded phase {phase} in {root}"
+                            + (f" ({'; '.join(tried)})" if tried else ""))
+
+
+def open_source(data, kind="p0"):
+    """The SourceFrames of a data block: `source_root`, optional `box_start`, `box_shape`
+    and `excluded_phases`."""
+    return SourceFrames(data["source_root"], data.get("box_start"), data.get("box_shape"), kind=kind,
+                        excluded_phases=data.get("excluded_phases", ()))
+
+
+def observed_frames(data, source):
+    """The window's series frames (moby.window_frames) without those of excluded phases."""
+    frames = window_frames(data)
+    return frames[source.file_of_frame[frames] >= 0]
 
 
 def resolve_settings(data):
@@ -127,10 +172,23 @@ def resolve_settings(data):
     if "file" in data:
         raise ValueError("Give either data.file (an extracted file) or data.source_root, not both")
     data = dict(data, source_root=str(Path(data["source_root"]).expanduser().resolve()))
+    if "excluded_phases" in data:
+        excluded = data["excluded_phases"]
+        if (not isinstance(excluded, list) or any(type(phase) is not int or phase < 0 for phase in excluded)
+                or len(set(excluded)) != len(excluded)):
+            raise ValueError("excluded_phases must be a list of distinct nonnegative integers")
+        data["excluded_phases"] = sorted(excluded)
     frames = window_frames(data)
     with open_source(data) as source:
         if frames[-1] >= source.frame_count:
             raise ValueError(f"Window ends at frame {frames[-1]}, beyond the {source.frame_count} source frames")
+        if "excluded_phases" in data:
+            # The window, its time bounds and frame indices stay those of the whole series;
+            # training and scores use the other frames only (run.py: config frames).
+            observed = observed_frames(data, source)
+            if len(observed) < 2:
+                raise ValueError("The window keeps fewer than two frames outside the excluded phases")
+            data["excluded_window_frames"] = int(len(frames) - len(observed))
         if source.shape[0] != source.shape[1] or not np.isclose(source.spacing[0], source.spacing[1]):
             raise ValueError("Expected a square grid with equal x and y spacing")
         if not np.isclose(source.spacing[2], source.spacing[0]):
@@ -153,12 +211,13 @@ def resolve_settings(data):
 
 
 def read_window_entry(data):
-    """moby.read_window_entry for source data: every window frame in memory, (y, x, z, t).
+    """moby.read_window_entry for source data: every window frame in memory, (y, x, z, t),
+    without the frames of excluded phases.
 
     For post-hoc tools on windows that fit in memory; training streams frames instead.
     """
-    frames = window_frames(data)
     with open_source(data) as source:
+        frames = observed_frames(data, source)
         truth = np.empty((source.shape[1], source.shape[0], source.shape[2], len(frames)), dtype=np.float32)
         for k, frame in enumerate(frames):
             truth[..., k] = source.read(frame, data["intensity_scale_value"])

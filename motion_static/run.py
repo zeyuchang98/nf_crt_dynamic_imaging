@@ -437,8 +437,10 @@ def parse_configuration(argv=None):
             parser.error(f"dce_moby data: {error}")
         config.update(window)
         if config.get("held_out_split") == "none":
-            # The embedding protocol observes every window frame, not only the even ones.
-            config["frames"] = len(moby.window_frames(config["data"]))
+            # The embedding protocol observes every window frame, not only the even ones,
+            # except the frames of excluded phases (streamed source data only).
+            config["frames"] = (len(moby.window_frames(config["data"]))
+                                - config["data"].get("excluded_window_frames", 0))
     elif config["phantom"] not in DEFAULT_SAMPLING:
         parser.error("Unknown phantom")
     else:
@@ -859,8 +861,9 @@ def scan_source(source, window, shard, config, context, out):
                        fixed_indices(voxels * frame_count, config["monitor_samples"], monitor_rng))
     maximum, positive, raw_values = scan_shard(read_raw, shard, frame_count, monitor_indices)
     if data["intensity_scale"] == "global_maximum":
-        # One fixed scale for the whole series (moby.py): frames outside the window count too.
-        outside = np.setdiff1d(np.arange(source.frame_count), window)
+        # One fixed scale for the whole series (moby.py): frames outside the window count too,
+        # frames of excluded phases do not (they are never read).
+        outside = np.setdiff1d(np.flatnonzero(source.file_of_frame >= 0), window)
         for frame in outside[context.rank::context.world_size]:
             maximum = max(maximum, float(source.read_raw(frame).max()))
     if context.parallel:
@@ -925,12 +928,15 @@ def execute_streamed(config, out, context, resume=False, segment=None):
             torch.set_num_threads(config["threads"])
             torch.manual_seed(config["seed"])
             data, device = config["data"], torch_device(config)
-            window = moby.window_frames(data)
-            frame_count = len(window)
-            shards = frame_shards(frame_count, context.world_size)
-            shard = shards[context.rank]
-            context.weight = len(shard) / frame_count  # w_p, this process's share of the points
             with moby_source.open_source(data) as source:
+                # The window's frames without those of excluded phases (data.excluded_phases).
+                window = moby_source.observed_frames(data, source)
+                frame_count = len(window)
+                if frame_count != config["frames"]:
+                    raise ValueError(f"The window has {frame_count} frames to train on, the config {config['frames']}")
+                shards = frame_shards(frame_count, context.world_size)
+                shard = shards[context.rank]
+                context.weight = len(shard) / frame_count  # w_p, this process's share of the points
                 spatial_shape = (source.shape[1], source.shape[0], source.shape[2])  # (y, x, z)
                 voxels = int(np.prod(spatial_shape))
                 times = source.times[window]

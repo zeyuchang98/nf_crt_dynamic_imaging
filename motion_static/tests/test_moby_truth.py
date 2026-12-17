@@ -78,6 +78,17 @@ def corrupt_chunk(path, coordinate):
         f.write(bytes([0x3F, 0xFF]))
 
 
+def break_header(path):
+    """A file that does not open, like p0_00038.h5: a valid signature, nothing else."""
+    path.write_bytes(b"\x89HDF\r\n\x1a\n" + bytes(4096))
+
+
+def damage_values(path, factor=1e6):
+    """A file that reads but holds wrong values, like the silent damage of phases 35-37."""
+    with h5py.File(path, "r+") as f:
+        f["p0"][...] = f["p0"][...] * np.float32(factor)
+
+
 class TruthFolder(unittest.TestCase):
     def setUp(self):
         self.folder = tempfile.TemporaryDirectory()
@@ -114,6 +125,30 @@ class ReaderTests(TruthFolder):
             self.assertTrue(np.array_equal(ref.read_raw(frame), expected))
         with self.assertRaises(ValueError):
             moby_source.SourceFrames(self.root, kind="p1")
+
+    def test_excluded_phases_keep_the_frame_indices_and_are_never_read(self):
+        with moby_source.SourceFrames(self.root, BOX_START, BOX_SHAPE) as intact:
+            expected = intact.read_raw(4)
+        break_header(self.root / "p0" / "p0_00002.h5")
+        with self.assertRaises(OSError):
+            moby_source.SourceFrames(self.root)
+        with moby_source.SourceFrames(self.root, BOX_START, BOX_SHAPE, excluded_phases=[2]) as p0, \
+                moby_source.SourceFrames(self.root, kind="p0_ref", excluded_phases=[2]) as ref:
+            # Phase 2's times come from p0_ref (its p0 file does not open), so the series is whole.
+            self.assertEqual(p0.time_files[2].name, "p0_00002_ref.h5")
+            self.assertEqual(ref.time_files[2].name, "p0_00002_ref.h5")  # its own file opens
+            self.assertTrue(np.array_equal(p0.times, ref.times))
+            self.assertTrue(np.array_equal(p0.phases, np.arange(PHASES * FRAMES_PER_PHASE) % PHASES))
+            self.assertEqual([path.name for path in p0.paths], ["p0_00000.h5", "p0_00001.h5", "p0_00003.h5"])
+            self.assertTrue(np.array_equal(p0.read_raw(4), expected))
+            with self.assertRaises(ValueError):
+                p0.read_raw(6)  # phase 2
+            data = dict(first_frame=0, cycles=5, frames_per_cycle=4, excluded_phases=[2])
+            self.assertEqual(moby_source.observed_frames(data, p0).tolist(),
+                             [k for k in range(21) if k % PHASES != 2])
+        break_header(self.root / "p0_ref" / "p0_00002_ref.h5")
+        with self.assertRaises(FileNotFoundError):  # no file gives phase 2's times
+            moby_source.SourceFrames(self.root, excluded_phases=[2])
 
     def test_displacements_are_cropped_and_reordered_to_x_y_z(self):
         with h5py.File(self.root / "disp" / "disp_00002.h5", "r") as f:
@@ -166,6 +201,10 @@ class PointTests(unittest.TestCase):
         self.assertEqual(reference_points(touching, 0.15, 26)[1]["pieces"], 1)
         with self.assertRaises(ValueError):
             reference_points(indicators, 0.15, 18)
+        # No artery points: the tumor points alone, the same as with them.
+        without, box = reference_points(indicators, 0.15, None)
+        self.assertIsNone(box)
+        self.assertEqual(without, points[:2])
 
 
 class FixedQueries:
@@ -214,8 +253,9 @@ class MotionScoreTests(unittest.TestCase):
 
 
 class EndToEndTests(TruthFolder):
-    def tiny_run(self):
+    def tiny_run(self, **data):
         config = source_config(self.root, steps=3)
+        config["data"].update(data)
         path = self.root / "config.json"
         path.write_text(json.dumps(config))
         out = self.root / "results" / "tiny"
@@ -230,14 +270,14 @@ class EndToEndTests(TruthFolder):
         torch.save(checkpoint, out / "model.pt")
         return out
 
-    def score(self, run, out, world, epsilon=0.2):
+    def score(self, run, out, world, epsilon=0.2, connectivity="6"):
         for rank in range(world):
             scores.main(["score", "--run", str(run), "--out", str(out), "--epsilon", str(epsilon),
-                         "--artery-connectivity", "6", "--rank", str(rank), "--world-size", str(world),
+                         "--artery-connectivity", connectivity, "--rank", str(rank), "--world-size", str(world),
                          "--batch-points", "50"])
         return scores.main(["merge", "--out", str(out)])
 
-    def direct(self, run, epsilon):
+    def direct(self, run, epsilon, excluded=()):
         """The scores computed without moby_truth_scores: whole arrays, the model on its own grid."""
         checkpoint = torch.load(run / "model.pt", weights_only=True)
         model = build_model(checkpoint["config"])
@@ -272,6 +312,8 @@ class EndToEndTests(TruthFolder):
         fit_p, fit_t, int_p, int_t, e2, u2 = [], [], [], [], 0.0, 0.0
         for frame in window:
             t, phase, entry = frames[frame]
+            if phase in excluded:
+                continue
             whole = read("p0", "", phase, entry, whole=True)
             p = whole[region]
             inside = p > epsilon * whole.max()
@@ -323,6 +365,57 @@ class EndToEndTests(TruthFolder):
                      "--artery-connectivity", "6", "--rank", "1", "--world-size", "2"])
         with self.assertRaises(ValueError):
             scores.main(["merge", "--out", str(self.root / "scores3")])
+
+
+class ExcludedPhaseTests(EndToEndTests):
+    """Phases 1 (reads, wrong values) and 2 (does not open) left out, as 35-37 and 38 of the new data."""
+
+    test_scores_of_two_processes_equal_one_process_and_a_direct_computation = None
+
+    def test_training_and_scores_leave_out_the_excluded_phases(self):
+        damage_values(self.root / "p0" / "p0_00001.h5")
+        damage_values(self.root / "p0_ref" / "p0_00001_ref.h5")
+        break_header(self.root / "p0" / "p0_00002.h5")
+        corrupt_chunk(self.root / "p0_ref" / "p0_00002_ref.h5", (10, 10, 6, 1))
+        run = self.tiny_run(excluded_phases=[2, 1])
+        config = json.loads((run / "config.json").read_text())
+        # Window frames 0-20 hold phase k % 4; phases 1 and 2 have 5 of them each.
+        self.assertEqual(config["data"]["excluded_phases"], [1, 2])
+        self.assertEqual(config["data"]["excluded_window_frames"], 10)
+        self.assertEqual(config["frames"], 11)
+        self.assertEqual(config["coordinate_bounds"][-1], [-36.0, -36.0 + 50.0])  # the whole window's
+        # The scale is the maximum over the box in every frame of the kept phases only.
+        region = tuple(slice(a, a + n) for a, n in zip(BOX_START, BOX_SHAPE))
+        maximum = 0.0
+        for phase in (0, 3):
+            with h5py.File(self.root / "p0" / f"p0_{phase:05d}.h5", "r") as f:
+                maximum = max(maximum, float(f["p0"][region].max()))
+        self.assertEqual(config["data"]["intensity_scale_value"], maximum)
+
+        one = self.score(run, self.root / "scores1", 1)
+        two = self.score(run, self.root / "scores2", 2)
+        expected = self.direct(run, 0.2, excluded=(1, 2))
+        for report in (one, two):
+            self.assertEqual(report["excluded_phases"], [1, 2])
+            self.assertEqual(report["scored_frames"], 11)
+            for value, reference in ((report["fit"]["nrmse"], expected["fit"]),
+                                     (report["intensity"]["e_int"], expected["intensity"]),
+                                     (report["motion"]["e_mot"], expected["motion"])):
+                self.assertLess(abs(value / reference - 1), 1e-6)
+        rows = (self.root / "scores2" / "per_frame_scores.csv").read_text().splitlines()[1:]
+        self.assertEqual([int(row.split(",")[0]) for row in rows], [k for k in range(21) if k % 4 in (0, 3)])
+
+        # Without artery points: the tumor core and tumor curves only, the same values.
+        tumors = self.score(run, self.root / "scores3", 2, connectivity="none")
+        self.assertEqual([point["name"] for point in tumors["time_activity_curves"]["points"]], ["tumor_core", "tumor"])
+        self.assertIsNone(tumors["time_activity_curves"]["artery_box"])
+        self.assertEqual(tumors["time_activity_curves"]["points"], two["time_activity_curves"]["points"][:2])
+        self.assertEqual(tumors["intensity"]["e_int"], two["intensity"]["e_int"])
+
+        # An extracted file cannot leave phases out.
+        from motion_static.phantoms import moby
+        with self.assertRaises(ValueError):
+            moby.resolve_settings(dict(file="unused.h5", excluded_phases=[1]))
 
 
 class DataCheckTests(TruthFolder):

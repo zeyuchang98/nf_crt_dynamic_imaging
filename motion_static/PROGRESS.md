@@ -125,8 +125,11 @@ at the end of this file.
   user's plan of 2026-12-11 (3D embedding of box and whole volume, scores E_fit, E_mot, E_int and
   point curves, METRICS.md 3.11): readers, score code and data checks done. p0 and p0_ref of
   respiratory phases 35-38 are damaged (one header, undecodable and silently corrupted
-  chunks), so training waits for the data owner; the new data's x and y are the old data's y
-  and x (box start [161, 93, 65]); open choices in the last section.
+  chunks); regeneration is asked of the data owner, and meanwhile (user, 2026-12-16) the runs
+  leave these four phases out (`data.excluded_phases`, 288 of 14,401 frames) and add them back
+  once the new files pass the scan. The new data's x and y are the old data's y and x. Box
+  run input ready (start [161, 93, 65], epsilon 1e-6, no artery points in the box), not
+  submitted; see the last section.
 - **Open, to decide with the user:** more spatial compression
   for 3D (Umberto, 2026-10-25: e.g. hash-table size); the NF budget under protocol A;
   POUnet as a later baseline.
@@ -4024,7 +4027,7 @@ hyperparameters are stated without a selection rule). The truth stays out of eve
     psi steps (1,000 is the most efficient of the three tried); the weight rule per outer
     iteration if subsets are used with a penalty.
 
-## 3D embedding of the new DCE-MOBY data (2026-12-16): readers, scores and data checks done; p0 and p0_ref of phases 35-38 damaged
+## 3D embedding of the new DCE-MOBY data (2026-12-16): readers, scores and data checks done; p0 and p0_ref of phases 35-38 damaged, left out for now
 
 The user's plan of 2026-12-11 (Overleaf `zeyu_motionIntensityNF`,
 `2026_12_11_Plan_3D_Embedding.tex`, commit `f27385e`), agreed on 2026-12-16 as stages A
@@ -4174,3 +4177,51 @@ whole-volume run's built-in scoring (about 2.3 h on 64 nodes, RRMSE and the satu
 Decided 2026-12-16: wait for the data owner to regenerate phases 35-38 (no training without
 them); the user contacts the advisor. Once new files arrive: rescan them
 (moby_file_scan), then settle the remaining choices above before the box run.
+
+**Changed the same day (user): go on without phases 35-38 for now.** The damage is reported to
+the data owner (message drafted for the user: p0_00038.h5 does not open; phases 35-37 have
+frames that cannot be read, in p0 and p0_ref; please regenerate 35-38). Until the new files
+arrive, the runs and scores leave all four phases out; they come back afterwards.
+- Why whole phases, not only the unreadable entries: the entries of 35-37 that decode are
+  also damaged (NaN, maxima up to 1e38, body counts that change within a file; scan above),
+  and the `global_maximum` scale would take a 1e38 frame as the data's maximum.
+- What is left out: 288 frames (phase 38: 72, 35-37: 72 each; frame j has phase j mod 200),
+  2.0% of the 14,401. Every 10 s cycle loses its frames at 35-38 (0.2 s); the same
+  respiratory positions recur in phases 85-88, 135-138 and 185-188 of the other breaths.
+- Code: `data.excluded_phases` (run.py, [phantoms/moby_source.py](phantoms/moby_source.py),
+  [evaluation/moby_truth_scores.py](evaluation/moby_truth_scores.py); experiments/README.md,
+  "Streamed source data"). Excluded frames keep their place in the time-sorted series, so the
+  window, its time bounds (-36 to 684 s) and every frame index stay those of the whole
+  series, as in the earlier runs; they are not trained on, not scored, not counted in the
+  scale, and their p0 files are never read (`read_raw` refuses them). Their times come from
+  their own file if it opens, else from the same phase's p0_ref file (p0_00038.h5 does not
+  open; the inventory check found every other pair's times equal). `config["frames"]` counts
+  the other window frames (14,113 for the box); `data.excluded_window_frames` records the
+  288. moby_truth_scores leaves the same frames out of every score and stores the scored
+  frames in each partial, so merge checks the coverage of exactly those.
+- To add them back: check the regenerated files with `evaluation/moby_file_scan.py`, then
+  remove `excluded_phases` from the input; the run is then a new run (other frames, other
+  scale).
+
+User's choices (2026-12-16, asked together): box start (161, 93, 65), the old box with x and y
+swapped (same tissue as the old box run); epsilon 1e-6 (B_j = {p_j > 0}); no artery points in
+the box (`--artery-connectivity none`, added: tumor core and tumor only). Found while asking:
+the main artery's point (631-voxel piece, (193, 91, 77)) lies 2 voxels outside this box in y;
+only 215 of its 631 voxels are inside, and the artery points inside are 1-2-voxel pieces
+(local check of the copied reference indicators, scratch script not kept). The whole
+volume's artery points and its built-in scoring are still open (asked before stage D). The
+box run is not to be submitted yet (user): the input
+[experiments/dce_mobyx_box64_full_series.json](experiments/dce_mobyx_box64_full_series.json)
+keeps every setting of the old box run (1,220,000 steps, batch 65,536; the old run took 21.5
+ms per step on 32 nodes, about 7.3 h) with the new source (`$WORK/dce-mobyx-pipeline2`), the
+new box start and `excluded_phases` [35, 36, 37, 38].
+
+Validated (2026-12-16): [tests/test_moby_truth.py](tests/test_moby_truth.py), 12 tests. A fake
+folder with one phase whose p0 does not open and one whose p0 and p0_ref read but hold values
+1e6 times too large: the reader without exclusion fails; with it the series keeps every frame
+index and time (from p0_ref for the broken file), refuses to read excluded frames, and a
+tiny streamed run trains on the 11 other window frames with the scale of the kept phases
+only; its scores by one and two processes equal a direct computation over those frames to
+1e-6 relative; `--artery-connectivity none` gives the tumor points and the same E_int; an
+extracted file refuses `excluded_phases`. Full suite: 250 tests pass (local `nf-crt`).
+Not yet done: a dry run of the input on Vista (needs a new TACC login).

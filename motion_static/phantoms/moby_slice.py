@@ -47,19 +47,28 @@ def check_same(reference, other, source):
             raise ValueError(f"{source}: attribute {name!r} differs from the first file")
 
 
-def find_phases(folder, prefix, dataset_name, phase_attribute, phases, suffix=""):
+def find_phases(folder, prefix, dataset_name, phase_attribute, phases, suffix="", excluded=()):
     """Map respiratory phase -> file, using the phase stored in the file, not its name.
 
     Only files named exactly `{prefix}_<digits>{suffix}.h5` count: the new data
     (dce-mobyx/pipeline2) keep `indicator_XXXXX.h5` (current configuration) and
     `indicator_XXXXX_ref.h5` (reference configuration) in one folder, so a plain
     `indicator_*.h5` would mix the two.
+
+    excluded: phases left out. Their files are known by the number in the name and are
+    never opened (a damaged file may not open); a kept file that stores an excluded phase
+    is an error.
     """
-    pattern = re.compile(rf"{re.escape(prefix)}_\d+{re.escape(suffix)}\.h5")
+    pattern = re.compile(rf"{re.escape(prefix)}_(\d+){re.escape(suffix)}\.h5")
+    excluded = {int(phase) for phase in excluded}
     files = {}
     for path in sorted(p for p in Path(folder).glob(f"{prefix}_*.h5") if pattern.fullmatch(p.name)):
+        if int(pattern.fullmatch(path.name).group(1)) in excluded:
+            continue
         with h5py.File(path, "r") as f:
             phase = int(f[dataset_name].attrs[phase_attribute])
+        if phase in excluded:
+            raise ValueError(f"{path} stores the excluded phase {phase} under another number")
         if phase in files:
             raise ValueError(f"Phase {phase} appears in both {files[phase]} and {path}")
         files[phase] = path
