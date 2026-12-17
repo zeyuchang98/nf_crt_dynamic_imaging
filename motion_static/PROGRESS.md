@@ -129,7 +129,9 @@ at the end of this file.
   leave these four phases out (`data.excluded_phases`, 288 of 14,401 frames) and add them back
   once the new files pass the scan. The new data's x and y are the old data's y and x. Box
   run input ready (start [161, 93, 65], epsilon 1e-6, no artery points in the box), not
-  submitted; see the last section.
+  submitted. Its Vista dry run failed because the data owner began regenerating 35-38 that
+  evening (new p0 files not readable yet, old ones of 36-38 removed); waiting for it to
+  finish; see the last section.
 - **Open, to decide with the user:** more spatial compression
   for 3D (Umberto, 2026-10-25: e.g. hash-table size); the NF budget under protocol A;
   POUnet as a later baseline.
@@ -4224,4 +4226,18 @@ tiny streamed run trains on the 11 other window frames with the scale of the kep
 only; its scores by one and two processes equal a direct computation over those frames to
 1e-6 relative; `--artery-connectivity none` gives the tumor points and the same E_int; an
 extracted file refuses `excluded_phases`. Full suite: 250 tests pass (local `nf-crt`).
-Not yet done: a dry run of the input on Vista (needs a new TACC login).
+
+Dry run on Vista (2026-12-16, gg job 1242246, code 29d970e): failed while reading the input,
+because the data files changed under it. The data owner began regenerating phases 35-38 at
+22:51 CST that evening (their job; seen from the folder listing only). At 23:28 CST:
+- phase 35: disp, indicator and indicator_ref rewritten (22:54-23:05), p0 and p0_ref written
+  at 23:19 but with mode 600 (only the owner can read them; the old files are 604), so both
+  give "Permission denied" and the reader finds no file for phase 35's times;
+- phase 36: disp rewritten at 23:23; the old p0 and p0_ref files of 36, 37 and 38 are gone
+  (197 files in each folder), so the dry run would fail on them too;
+- nothing else in p0, p0_ref, disp or indicator changed since 2026-12-09.
+About 28 min per phase so far, so the four phases may be done around 01:00 CST. The box
+input is unchanged. Next: once the new files are there and readable (mode 604), scan p0,
+p0_ref, disp and indicator of 35-38 with `evaluation/moby_file_scan.py` (disp and indicators
+of 35 and 36 were rewritten too); if they are sound, the user decides whether to add the
+phases back (remove `excluded_phases`) before the dry run is repeated.
