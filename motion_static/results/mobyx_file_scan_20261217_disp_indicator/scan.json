@@ -1,0 +1,23 @@
+{
+  "data_root": "/work/11803/zc7665/vista/dce-mobyx-pipeline2",
+  "summary": {
+    "disp": {
+      "files": 200,
+      "header_errors": [],
+      "files_with_failed_reads": [],
+      "failed_entries": 0,
+      "bad_chunks": 0,
+      "nonfinite": 0
+    },
+    "indicator": {
+      "files": 400,
+      "header_errors": [],
+      "files_with_failed_reads": [],
+      "failed_entries": 0,
+      "bad_chunks": 0,
+      "nonfinite": 0
+    }
+  },
+  "problems": [],
+  "seconds": 9.039587020874023
+}

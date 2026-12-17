@@ -4241,3 +4241,16 @@ input is unchanged. Next: once the new files are there and readable (mode 604), 
 p0_ref, disp and indicator of 35-38 with `evaluation/moby_file_scan.py` (disp and indicators
 of 35 and 36 were rewritten too); if they are sound, the user decides whether to add the
 phases back (remove `excluded_phases`) before the dry run is repeated.
+
+Regeneration done (checked 2026-12-17 07:03 CST, folder listing): the last file, p0_00038.h5,
+was written at 00:43; each folder has its 200 files again (indicator: 400); disp and
+indicator of 35-38 were rewritten with mode 604, but all 8 new p0 and p0_ref files are mode
+600, so we cannot read them (`test -r`); the user is asking the data owner for
+`chmod o+r`. Scan of disp and indicator (gg job 1244741, `--kinds disp indicator`, 11 s;
+[results/mobyx_file_scan_20261217_disp_indicator/](results/mobyx_file_scan_20261217_disp_indicator/scan.json)):
+all 600 files open and read whole, no non-finite values, and every file's shape and range
+equal those of the scan before the regeneration, to the last digit, for 35-38 too (e.g.
+disp_00035 -0.08125 to 0.37836 mm). The scan stores only shapes, ranges and non-finite
+counts, so this does not show that the files are bit-identical (disp_00037 and 38 differ in
+size by under 100 bytes; indicators 36-38 have the old sizes). Still to scan: the new p0 and
+p0_ref of 35-38, once readable.
