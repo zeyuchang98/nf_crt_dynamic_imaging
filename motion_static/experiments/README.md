@@ -281,11 +281,11 @@ sbatch -p gh -N 64 -t 24:00:00 motion_static/experiments/vista/train_multinode.s
 for the new data (`dce-mobyx/pipeline2`, read through the links in
 `$WORK/dce-mobyx-pipeline2`): every setting of `dce_moby_box64_full_series.json`, with the
 box start (161, 93, 65), the old box with x and y swapped as in the new data (the same
-tissue), and `excluded_phases` 35-38, whose files are damaged (PROGRESS.md, 2026-12-16):
-14,113 of the 14,401 window frames are trained on. Chosen by the user on 2026-12-16; the
-phases come back (remove `excluded_phases`) once the data owner has regenerated them and
-they pass `evaluation/moby_file_scan.py`. Not submitted yet; the node count and time limit
-are to be agreed.
+tissue); every one of the 14,401 window frames is trained on. Chosen by the user on
+2026-12-16. Phases 35-38 were left out (`excluded_phases`) while their files were damaged;
+the regenerated files passed `evaluation/moby_file_scan.py` and the user added them back on
+2026-12-17 (PROGRESS.md). Not submitted yet; the node count and time limit are to be
+agreed.
 
 3D box data take `"held_out_split": "none"` (embedding) or `"midpoints"` (even window
 frames observed, odd frames only scored, as on the slice); the alternate split and the

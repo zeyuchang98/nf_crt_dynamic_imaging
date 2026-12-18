@@ -63,13 +63,7 @@
     "first_frame": 0,
     "cycles": 288,
     "frames_per_cycle": 50,
-    "intensity_scale": "global_maximum",
-    "excluded_phases": [
-      35,
-      36,
-      37,
-      38
-    ]
+    "intensity_scale": "global_maximum"
   },
   "held_out_split": "none",
   "device": "cuda",

@@ -436,9 +436,10 @@ mean, so the two are not comparable.
 - **Curves (eq. 11):** $E_k=\operatorname{nRMSE}(s\hat J(X_k,\cdot),p^{\mathrm{ref}}(X_k,\cdot))$
   over all frames and over $t\in[-36,150]$ s.
 
-Frames of the run's excluded phases (`data.excluded_phases`; phases 35-38 of the new data,
-damaged files, 2026-12-16) are left out of every score: "all frames" means the other window
-frames.
+Frames of the run's excluded phases (`data.excluded_phases`, for damaged files) are left out
+of every score: "all frames" means the other window frames. The box run's input excludes no
+phase: phases 35-38 of the new data were excluded while damaged (2026-12-16) and added back
+after their regeneration (2026-12-17).
 
 Sums are float64 per frame: count, mean, the squared deviations from that mean and the squared
 error. Frames pool by Chan et al.'s update of the mean and squared deviations, so the pooled
