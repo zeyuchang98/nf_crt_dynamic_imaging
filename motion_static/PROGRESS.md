@@ -1,6 +1,6 @@
 # Motion and Intensity Separation: Current Progress
 
-Last updated: 2026-12-16.
+Last updated: 2026-12-17.
 
 ## Current status (2026-11-18; 2D items from 2026-10-30)
 
@@ -130,8 +130,9 @@ at the end of this file.
   once the new files pass the scan. The new data's x and y are the old data's y and x. Box
   run input ready (start [161, 93, 65], epsilon 1e-6, no artery points in the box), not
   submitted. Its Vista dry run failed because the data owner began regenerating 35-38 that
-  evening (new p0 files not readable yet, old ones of 36-38 removed); waiting for it to
-  finish; see the last section.
+  evening. The regenerated files (2026-12-17) pass the scan: every file reads, no
+  non-finite values, 35-38 fit their neighbors, the series maximum is unchanged. Adding them
+  back is for the user to decide; see the last section.
 - **Open, to decide with the user:** more spatial compression
   for 3D (Umberto, 2026-10-25: e.g. hash-table size); the NF budget under protocol A;
   POUnet as a later baseline.
@@ -4254,3 +4255,26 @@ disp_00035 -0.08125 to 0.37836 mm). The scan stores only shapes, ranges and non-
 counts, so this does not show that the files are bit-identical (disp_00037 and 38 differ in
 size by under 100 bytes; indicators 36-38 have the old sizes). Still to scan: the new p0 and
 p0_ref of 35-38, once readable.
+
+The data owner made them readable (mode 604, checked 2026-12-17 21:35 CST; contents as written
+at 23:19-00:43). Scan of p0 and p0_ref (gg job 1246568, `--kinds p0 p0_ref`, 2 min 24 s;
+[results/mobyx_file_scan_20261217_p0/](results/mobyx_file_scan_20261217_p0/scan.json)),
+compared with the scan before the regeneration (scratch script, not kept):
+- all 400 files open and read whole: no failed entries, no non-finite values;
+- every other phase has the same per-entry statistics and times as before;
+- 35-38 have 72 entries in p0 and p0_ref; their times are equal in p0 and p0_ref, equal to
+  the times the old p0_ref files gave (used for the exclusion), and equal to -36 + 0.05 j
+  to 2.4e-5 s (float32);
+- the positive-voxel count is constant within each file (the old damaged files changed it
+  within a file); p0_ref keeps the 4,856,793 voxels of every phase, and its largest frame
+  maximum falls smoothly with the phase (0.02795 at 34; 0.02791, 0.02787, 0.02783, 0.02779
+  at 35-38; 0.02775 at 39);
+- entry by entry, the maximum of 35-38 stays within the band of phases 34 and 39 widened by
+  4 times the largest change between adjacent kept phases of 30-45 (the same test flags the
+  damaged entries of the old files, 4 to 7 per phase);
+- the series maxima do not change: p0 0.0281437 (phase 8, entry 8), p0_ref 0.0281285
+  (phase 179, entry 7), with or without 35-38, so adding the phases back leaves the
+  `global_maximum` scale as it is and only adds the 288 frames.
+Not checked for 35-38: equation 1 (p0 warped by disp against p0_ref); the truth checks ran
+it only at phases 25, 50, 100 and the largest motion. Open, for the user: add 35-38 back
+(remove `excluded_phases` from the box input), then repeat the dry run.
