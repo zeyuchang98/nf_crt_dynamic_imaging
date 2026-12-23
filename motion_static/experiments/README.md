@@ -316,6 +316,17 @@ sbatch -p gg -t 12:00:00 motion_static/experiments/vista/evaluate.sbatch motion_
 Its log (code commit, thread counts, peak host memory) stays in `motion_static/results/`. It sets
 numpy's BLAS threads to the node's cores and torch's to 16, since TACC jobs start with 1.
 
+[vista/truth_scores.sbatch](vista/truth_scores.sbatch) scores a 3D run against the new
+DCE-MOBY truth (`evaluation/moby_truth_scores.py`, METRICS.md 3.11) as a job array of
+one-node tasks, each scoring its share of the 200 respiratory phases (about 45-64 s per
+phase on a GH200 GPU, 2026-12-22); merge the partials afterwards, anywhere, since they hold
+sums only:
+
+```bash
+sbatch -p gh -t 01:00:00 --array=0-7 motion_static/experiments/vista/truth_scores.sbatch RUN OUT --epsilon 1e-6 --artery-connectivity none --device cuda
+python -m motion_static.evaluation.moby_truth_scores merge --out OUT
+```
+
 [vista/train_multinode.sbatch](vista/train_multinode.sbatch) runs a streamed source-data
 configuration (see "Streamed source data and several processes") with one process per
 node; choose the node count with `-N`:

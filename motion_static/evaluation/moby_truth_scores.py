@@ -1,5 +1,5 @@
 """Scores of a 3D dce_moby run against the motion and intensity ground truth of the new
-DCE-MOBY data (plan of 2026-12-11, eqs. 6-11; METRICS.md Section 3.10). No training.
+DCE-MOBY data (plan of 2026-12-11, eqs. 6-11; METRICS.md Section 3.11). No training.
 
 Model (run.py `nested_low_rank_hash_nf`): f(x, t) = J(x + d(x, t), t) with the backward
 displacement d = model.motion (mm) and the intensity J = model.intensity, in units of the
@@ -340,7 +340,7 @@ def merge(args):
     worst = lambda values: [dict(frame=int(window[i]), time=float(times[i]), phase=int(phases[i]),
                                  value=float(values[i])) for i in np.argsort(np.nan_to_num(values, nan=-1))[::-1][:5]]
     report = dict(
-        definitions="METRICS.md Section 3.10; plan of 2026-12-11, eqs. 4-11",
+        definitions="METRICS.md Section 3.11; plan of 2026-12-11, eqs. 4-11",
         **{key: meta[key] for key in ("run", "started_at", "model_sha256", "source_root", "scale", "epsilon",
                                       "artery_connectivity", "excluded_phases", "region", "window_frames",
                                       "code_commit")},
