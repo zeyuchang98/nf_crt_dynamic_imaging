@@ -4314,3 +4314,30 @@ stay on Vista):
 [results/dce_mobyx_box64_full_20261217_1220k_r3_s0_32node/](results/dce_mobyx_box64_full_20261217_1220k_r3_s0_32node/metrics.json).
 Not yet done: the truth scores (E_fit, E_mot, E_int, curves; METRICS.md 3.11), which need
 a job script and the user's choice of resources.
+
+**Truth scores: timing of one phase (user, 2026-12-22).** `moby_truth_scores score
+--epsilon 1e-6 --artery-connectivity none --rank 1 --world-size 200 --device cuda` scores
+phase 1 alone (72 frames; rank 0 would be phase 0, without motion), with
+`evaluate.sbatch` on one gh-dev node: job 1261972 (waited 30 min; a copy on gh, 1262023,
+was cancelled before it started), code f0fd5e7, 64 s in the scorer (model, files, B_0 and
+the points included), 1 min 53 s in all with Python and CUDA start, 1.6 GB peak host
+memory. Each frame reads the whole 248 x 248 x 200 frame for the body threshold's maximum.
+Estimate for all 200 phases: 45-64 s each, 2.5-3.6 h in one process; split over 8
+one-node processes about 20-30 min each. Record:
+[results/mobyx_truth_scores_timing_20261222/](results/mobyx_truth_scores_timing_20261222/slurm-1261972.log)
+(the partial of phase 1; not a score of the run).
+
+First look at phase 1 only (not the run's scores; eqs. as METRICS.md 3.11, raw d and J):
+B_0 has 198,524 voxels; points kept: tumor core and tumor, none outside; no displaced point
+leaves the box. E_fit per frame median 2.45%, except frame 1 (t = -35.95 s) at 97%; the
+run's own per-frame image score has the same start (frames 0-4: 80%, 76%, 51%, 40%, 31%
+rRMSE; old box run 80%, 74%, 48%, ...), the known poor fit of the first frames. E_mot per
+frame median 12.1 (pooled 12.0): the true motion of phase 1 is small (RMS |u| over B 31
+um), while the RMS motion error is about 374 um in almost every frame (43 um at frame 1,
+2.5 voxels otherwise). E_int per frame 1.03-1.25 (pooled 1.17). Tumor-core point curve
+nRMSE 0.040, tumor point 1.38. A nearly constant motion error of 0.37 mm after the first
+frame fits the earlier reference-frame (gauge) finding of the 2D runs (Section "Reference-
+frame (gauge) finding": the anchor d(x, t0) = 0 holds only at t0, and the model's reference
+configuration changes right after), so raw E_mot and E_int may mostly measure the offset
+between the model's reference configuration and phase 0. Not tested beyond phase 1; how
+(or whether) to align the reference configuration before eqs. 8-9 is for the user.
