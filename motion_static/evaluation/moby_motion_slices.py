@@ -154,18 +154,21 @@ def plot(args):
     spacing = coords[a][1] - coords[a][0]
     magnify = step * spacing / longest if longest > 0 else 1.0
 
+    magnitudes = np.linalg.norm(error, axis=-1)
+    error_max = max(float(magnitudes[:, body].max()), 1e-9)  # one |e| color scale for every row
+
     plt = pyplot(out)
-    figure, axes = plt.subplots(len(rows), 3, figsize=(13, 4.1 * len(rows)), squeeze=False)
+    figure, axes = plt.subplots(len(rows), 3, figsize=(13.5, 4.2 * len(rows)), squeeze=False)
     for k, summary in enumerate(summaries):
-        gray = dict(cmap="gray", vmin=0, vmax=max(fields["p_ref"][k].max(), fields["J"][k].max()),
+        # Display only: the gray scale ends at the 99.5th percentile of p_ref in the plane's body,
+        # so a few bright vessel voxels do not hide the anatomy; p_ref and s J share it.
+        gray = dict(cmap="gray", vmin=0, vmax=max(float(np.percentile(fields["p_ref"][k][body], 99.5)), 1e-12),
                     origin="lower", extent=extent)
-        magnitude = np.linalg.norm(error[k], axis=-1)
         panels = (("true u over p_ref", fields["u"][k], fields["p_ref"][k], gray, "tab:cyan", "u"),
                   ("model u_hat = -d(X + u, t) over s J", fields["u_hat"][k], fields["J"][k], gray, "tab:orange",
                    "u_hat"),
-                  ("error e = d(X + u, t) + u over |e| (mm)", error[k], magnitude,
-                   dict(cmap="magma", vmin=0, vmax=max(magnitude[body].max(), 1e-9), origin="lower", extent=extent),
-                   "white", "e"))
+                  ("error e = d(X + u, t) + u over |e| (mm)", error[k], magnitudes[k],
+                   dict(cmap="magma", vmin=0, vmax=error_max, origin="lower", extent=extent), "white", "e"))
         for ax, (title, vectors, background, style, color, name) in zip(axes[k], panels):
             image = ax.imshow(background.T, **style)
             if name == "e":
@@ -173,19 +176,19 @@ def plot(args):
             arrows = ax.quiver(grid_a[keep], grid_b[keep], magnify * vectors[..., a][keep],
                                magnify * vectors[..., b][keep], color=color, angles="xy", scale_units="xy",
                                scale=1, width=0.004)
+            ax.quiverkey(arrows, 0.80, 1.015, magnify * 0.5, "0.5 mm", labelpos="E", coordinates="axes",
+                         fontproperties=dict(size=7))
             stats = summary[name]
             ax.set_title(f"{title}\nbody B: RMS {stats['rms']:.3f} mm, mean ("
-                         + ", ".join(f"{m:+.3f}" for m in stats["mean"]) + f") mm,\nafter mean {stats['rms_after_mean']:.3f} mm",
-                         fontsize=8)
+                         + ", ".join(f"{m:+.3f}" for m in stats["mean"])
+                         + f") mm,\nafter mean {stats['rms_after_mean']:.3f} mm", fontsize=8, loc="left")
             ax.set_xlabel(f"{plane[0]} (mm)")
             ax.set_ylabel(f"{plane[1]} (mm)")
-        axes[k, 0].quiverkey(arrows, 0.82, 1.02, magnify * 0.5, "0.5 mm", labelpos="E", coordinates="axes",
-                               fontproperties=dict(size=7))
-        axes[k, 0].text(-0.32, 0.5, f"frame {summary['frame']}\nphase {summary['phase']}\nt = {summary['time']:.2f} s",
-                          transform=axes[k, 0].transAxes, fontsize=9, va="center")
+        axes[k, 0].set_ylabel(f"frame {summary['frame']}, phase {summary['phase']}, t = {summary['time']:.2f} s\n"
+                              f"{plane[1]} (mm)", fontsize=9)
     figure.suptitle(f"Motion on the {plane} plane through region voxel {meta['center']} "
                     f"({AXES[fixed]} = {coords[fixed][meta['center'][fixed]]:.2f} mm); arrows every {step} voxels "
-                    f"inside B, x{magnify:.1f} (key 0.5 mm); means and RMS over the whole body B in 3D",
+                    f"inside B, x{magnify:.1f} (key 0.5 mm); means and RMS over the whole body B in 3D (x, y, z)",
                     fontsize=9)
     figure.tight_layout()
     path = out / f"motion_arrows_{plane}.png"

@@ -130,7 +130,10 @@ at the end of this file.
   65], all 14,401 frames) complete (job 1246669, 2026-12-18, 7 h 16 min): image fit as the
   old box run's (relative L2 2.467% vs 2.472%). Raw truth scores (epsilon 1e-6, no artery
   points, job 1262116, 2026-12-23), nRMSE (RRMSE): E_fit 3.17% (2.45%), E_int 117% (91.3%);
-  E_mot 96.4% (its own ratio |e|/|u|); tumor-core curve 3.2% (1.2%), tumor point 142% (38%). A nearly constant 0.37 mm motion error wherever u = 0 points to an
+  E_mot 96.4% (its own ratio |e|/|u|); tumor-core curve 3.2% (1.2%), tumor point 142% (38%).
+  Motion arrows (2026-12-27): the true motion in the box is nearly a uniform shift along
+  (y, z); the model's J sits about 0.3 mm along that direction from phase 0, and its motion
+  amplitude is about 79% of the truth's (last section). A nearly constant 0.37 mm motion error wherever u = 0 points to an
   offset between the model's reference configuration and phase 0; whether to align it before
   E_mot and E_int is open for the user (last section).
 - **Open, to decide with the user:** more spatial compression
@@ -4413,3 +4416,51 @@ with p_ref at the same X, and a 2.5-voxel shift on sharp edges alone can give nR
 tumor point is about as deep as the offset is large. Whether to align the reference
 configuration before eqs. 8-9 (and how), and whether per-frame E_mot should also leave out
 phases 50, 100 and 150, are evaluation-protocol questions for the user; nothing was changed.
+
+**Motion arrows of the new box run (user, 2026-12-27).** To see why the split scores so badly,
+[evaluation/moby_motion_slices.py](evaluation/moby_motion_slices.py) draws, on planes through
+the tumor-core point (region voxel [35, 27, 33]), the true u over p_ref, the model's forward
+displacement u_hat(X) = -d(X + u, t) over s J (the model's reference image), and the error of
+eq. 7, e = d(X + u, t) + u = u - u_hat, over |e|. `extract` ran on Vista (gh-dev job 1279597,
+code aefc130, 1 min 24 s, 1.4 GB; a gg copy was cancelled) for frames 0, 5, 2010, 2025, 2040
+and 2050 (phases 0, 5, 10, 25, 40, 50); `plot` drew the figures locally (gray scale to the
+99.5th percentile of p_ref, display only). Tested on the tiny run: the plane values equal
+direct model queries, and the whole-body |e|^2 and |u|^2 equal the scorer's motion sums. Records:
+[results/dce_mobyx_box64_full_20261217_1220k_r3_s0_32node/motion_slices/](results/dce_mobyx_box64_full_20261217_1220k_r3_s0_32node/motion_slices/motion_arrows_yz.png)
+(`motion_arrows_yz.png`, `motion_arrows_xy.png`, `motion_summary.json`, `motion_slices.npz`, job log).
+
+Whole-body numbers (B, 198,524 voxels; mm; "after mean" is the RMS left after removing the
+frame's mean vector, i.e. the best uniform shift):
+
+| Frame (phase) | true u: mean (x, y, z), RMS, after mean | model u_hat: mean, RMS, after mean | e: RMS, after mean |
+| --- | --- | --- | --- |
+| 5 (5) | (-0.010, +0.104, +0.144), 0.184, 0.046 | (+0.002, -0.019, -0.027), 0.130, 0.126 | 0.250, 0.134 |
+| 2010 (10) | (-0.021, +0.226, +0.313), 0.400, 0.100 | (+0.008, +0.001, +0.003), 0.199, 0.198 | 0.438, 0.209 |
+| 2025 (25) | (-0.038, +0.402, +0.557), 0.711, 0.177 | (-0.029, +0.143, +0.195), 0.315, 0.200 | 0.500, 0.226 |
+| 2040 (40) | (+0.003, -0.029, -0.041), 0.052, 0.013 | (+0.052, -0.207, -0.276), 0.419, 0.233 | 0.378, 0.231 |
+| 2050 (50) | 0, 0, 0 | (+0.043, -0.178, -0.239), 0.373, 0.220 | 0.373, 0.220 |
+
+What the figures and numbers show (verified):
+
+- The true motion in the box is nearly a uniform shift along (-0.05, 0.58, 0.81) (y and z; at
+  phase 25 a mean of 0.688 mm against RMS 0.711, 0.177 mm left after the mean). So the yz plane
+  shows it; on the xy plane it is mostly out of plane.
+- Where the truth does not move (phase 50), the model's u_hat is a shift of 0.30 mm along minus
+  that direction, plus 0.22 mm RMS that is not uniform. Its reference image J correspondingly
+  shows the anatomy displaced: on the yz plane J's tumor sits up and to the right (+y, +z) of
+  p_ref's by about 2-3 voxels, and J shows a thin bright line from the tumor toward +y, -z
+  that p_ref does not show on this plane.
+- From phase 50 to phase 25 the model's mean shift changes by (-0.072, +0.321, +0.434), 0.545
+  mm, against 0.688 mm in the truth: about 79% of the true amplitude.
+- e is not uniform in space: on the yz plane it is largest (0.6-0.85 mm) at the box's low-y edge,
+  next to a bright vessel there, and in a band near z = 43-44 mm; small in the low-z, high-y
+  part.
+- The size of the offset at phase 50 (RMS 0.373 mm) equals the time-average of the true
+  displacement over all frames (mean RMS |u| 0.373 mm).
+
+Interpretation (not tested): the model has put its reference configuration near the mean
+position of the breathing rather than at phase 0 (the gauge freedom: f = J(x + d) is unchanged
+if J and d change together), and it under-represents the motion amplitude, leaving part of the
+motion in J's time dependence. Raw E_mot and E_int then count the offset as error, and comparing
+J with p_ref voxel by voxel turns a 2-3 voxel shift on sharp edges into E_int above 100%.
+Whether and how to align before scoring is still the user's decision.
