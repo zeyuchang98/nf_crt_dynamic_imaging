@@ -1,0 +1,241 @@
+{
+  "definitions": "METRICS.md Section 3.11; plan of 2026-12-11, eqs. 4-11",
+  "run": "/work/11803/zc7665/vista/nf_crt_dynamic_imaging/motion_static/results/dce_mobyx_box64_full_20261217_1220k_r3_s0_32node",
+  "started_at": "2026-12-18T19:40:18.245373+00:00",
+  "model_sha256": "5cf93fdc0795fae7d28162960e7d005d72d265dc3d24c151844582e95edf9a3c",
+  "source_root": "/work/11803/zc7665/vista/dce-mobyx-pipeline2",
+  "scale": 0.018291477113962173,
+  "epsilon": 1e-06,
+  "artery_connectivity": "none",
+  "excluded_phases": [],
+  "region": {
+    "box_start": [
+      161,
+      93,
+      65
+    ],
+    "box_shape": [
+      64,
+      64,
+      64
+    ]
+  },
+  "window_frames": [
+    0,
+    14400
+  ],
+  "code_commit": "b79dc16b59fa0765e982acc4edf403b6e0d5e05b",
+  "scored_frames": 14401,
+  "processes": 8,
+  "score_seconds_per_process": [
+    539.5837178230286,
+    512.4561104774475,
+    532.678948879242,
+    515.8497700691223,
+    525.8959560394287,
+    531.9718890190125,
+    521.0750699043274,
+    517.2983951568604
+  ],
+  "body": {
+    "reference_voxels": 198524,
+    "frame_voxels": {
+      "frames": 14401,
+      "median": 200035.0,
+      "p10": 198755.0,
+      "p90": 200925.0,
+      "p99": 200931.0,
+      "min": 198524.0,
+      "max": 200931.0
+    }
+  },
+  "fit": {
+    "nrmse": 0.03172108855997337,
+    "per_frame": {
+      "frames": 14401,
+      "median": 0.026197851172468634,
+      "p10": 0.01939619947855077,
+      "p90": 0.035652020702426714,
+      "p99": 0.07076285226244843,
+      "min": 0.013197116533632017,
+      "max": 1.0240239630134382
+    },
+    "worst_frames": [
+      {
+        "frame": 0,
+        "time": -36.0,
+        "phase": 0,
+        "value": 1.0240239630134382
+      },
+      {
+        "frame": 1,
+        "time": -35.95000076293945,
+        "phase": 1,
+        "value": 0.9697322487302868
+      },
+      {
+        "frame": 2,
+        "time": -35.900001525878906,
+        "phase": 2,
+        "value": 0.6784237809100147
+      },
+      {
+        "frame": 3,
+        "time": -35.849998474121094,
+        "phase": 3,
+        "value": 0.5293801690999836
+      },
+      {
+        "frame": 4,
+        "time": -35.79999923706055,
+        "phase": 4,
+        "value": 0.4078131990699372
+      }
+    ]
+  },
+  "motion": {
+    "e_mot": 0.963954778545392,
+    "per_frame_outside_phase_0": {
+      "frames": 14328,
+      "median": 1.1600598057473661,
+      "p10": 0.7123329724365813,
+      "p90": 7.090070668740844,
+      "p99": 9360179.676525332,
+      "min": 0.6716924411929676,
+      "max": 402443379.40135264
+    },
+    "worst_frames": [
+      {
+        "frame": 10050,
+        "time": 466.5,
+        "phase": 50,
+        "value": 402443379.40135264
+      },
+      {
+        "frame": 3250,
+        "time": 126.5,
+        "phase": 50,
+        "value": 400874032.17634046
+      },
+      {
+        "frame": 10650,
+        "time": 496.5,
+        "phase": 50,
+        "value": 400438206.42930466
+      },
+      {
+        "frame": 1450,
+        "time": 36.5,
+        "phase": 50,
+        "value": 398983194.3571081
+      },
+      {
+        "frame": 4850,
+        "time": 206.5,
+        "phase": 50,
+        "value": 398245510.7705672
+      }
+    ],
+    "rms_error_mm": 0.4413345783621196,
+    "rms_displacement_mm": 0.4578374299135625,
+    "displaced_points_outside_region": {
+      "max_over_phases": 19268,
+      "phases_with_any": 164
+    }
+  },
+  "intensity": {
+    "e_int": 1.1728045975131447,
+    "per_frame": {
+      "frames": 14401,
+      "median": 1.1880978707340657,
+      "p10": 1.126718340401718,
+      "p90": 1.2137574952220092,
+      "p99": 1.2517457025723526,
+      "min": 1.0240239630134382,
+      "max": 1.2531050828570285
+    },
+    "worst_frames": [
+      {
+        "frame": 293,
+        "time": -21.350000381469727,
+        "phase": 93,
+        "value": 1.2531050828570285
+      },
+      {
+        "frame": 294,
+        "time": -21.299999237060547,
+        "phase": 94,
+        "value": 1.2530725637252644
+      },
+      {
+        "frame": 493,
+        "time": -11.350000381469727,
+        "phase": 93,
+        "value": 1.2530653216932777
+      },
+      {
+        "frame": 644,
+        "time": -3.799999952316284,
+        "phase": 44,
+        "value": 1.2530497935486025
+      },
+      {
+        "frame": 193,
+        "time": -26.350000381469727,
+        "phase": 193,
+        "value": 1.2530385255935415
+      }
+    ]
+  },
+  "time_activity_curves": {
+    "window_seconds": [
+      -36.0,
+      150.0
+    ],
+    "window_frames": 3721,
+    "points": [
+      {
+        "name": "tumor_core",
+        "region": "tumor_core",
+        "voxel": [
+          196,
+          120,
+          98
+        ],
+        "depth_voxels": 4.0,
+        "depth_mm": 0.6000000000000001,
+        "region_voxels": 1621,
+        "ties": 2,
+        "local": [
+          35,
+          27,
+          33
+        ],
+        "nrmse_all_frames": 0.03157537309648755,
+        "nrmse_window": 0.03174383261035593
+      },
+      {
+        "name": "tumor",
+        "region": "tumor",
+        "voxel": [
+          185,
+          118,
+          98
+        ],
+        "depth_voxels": 2.449489742783178,
+        "depth_mm": 0.3674234614174767,
+        "region_voxels": 5346,
+        "ties": 10,
+        "local": [
+          24,
+          25,
+          33
+        ],
+        "nrmse_all_frames": 1.4207671435842324,
+        "nrmse_window": 0.8257347115528129
+      }
+    ],
+    "points_outside_region": [],
+    "artery_box": null
+  }
+}
