@@ -407,7 +407,15 @@ $$
 $$
 
 with $\bar b$ the mean of $b$. Unlike the RRMSE of Section 3.1 the denominator subtracts the
-mean, so the two are not comparable.
+mean, so the two are not comparable. $\operatorname{nRMSE}=\sqrt{1-R^2}$: 100% is the error
+of predicting the constant $\bar b$, and values above 100% are possible.
+
+Beside every nRMSE score ($E_{\mathrm{fit}}$, $E_{\mathrm{int}}$, $E_k$; pooled and per frame)
+the merge also reports (user's request, 2026-12-27)
+$\operatorname{RRMSE}(a,b)=\lVert a-b\rVert_2/\lVert b\rVert_2$ over the same samples, from the
+same sums ($\sum b^2=m_2+n\bar b^2$): 100% is the error of predicting zero. $E_{\mathrm{mot}}$
+(eq. 8) divides by $\lVert u\rVert$ itself, so it already has the RRMSE form; it has no nRMSE
+counterpart in the records.
 
 - **Body:** $B_j=\{x\in G: p_j(x)>\varepsilon\max_{G}p_j\}$, the maximum over the whole
   248 x 248 x 200 grid $G$ (a box run scores $B_j$ inside its box); $B=B_0$ (frame 0, $t_0$).

@@ -173,6 +173,12 @@ class NrmseTests(unittest.TestCase):
         self.assertAlmostEqual(scores.nrmse_of(scores.combine_stats(rows)), direct, places=12)
         self.assertAlmostEqual(scores.nrmse(prediction, truth), direct, places=12)
         self.assertTrue(np.isnan(scores.nrmse(np.ones(3), np.ones(3))))
+        # RRMSE divides by |truth| itself, from the same pooled sums.
+        relative = np.linalg.norm(prediction - truth) / np.linalg.norm(truth)
+        self.assertAlmostEqual(scores.rrmse_of(scores.combine_stats(rows)), relative, places=12)
+        self.assertAlmostEqual(scores.rrmse(prediction, truth), relative, places=12)
+        self.assertAlmostEqual(scores.rrmse(np.ones(3), np.ones(3)), 0.0, places=15)
+        self.assertTrue(np.isnan(scores.rrmse(np.ones(3), np.zeros(3))))
 
 
 class PointTests(unittest.TestCase):
@@ -328,7 +334,9 @@ class EndToEndTests(TruthFolder):
             u2 += float(np.sum(u ** 2))
         nrmse = lambda p, t: np.linalg.norm(np.concatenate(p) - np.concatenate(t)) / np.linalg.norm(
             np.concatenate(t) - np.concatenate(t).mean())
-        return dict(fit=nrmse(fit_p, fit_t), intensity=nrmse(int_p, int_t), motion=np.sqrt(e2 / u2))
+        rrmse = lambda p, t: np.linalg.norm(np.concatenate(p) - np.concatenate(t)) / np.linalg.norm(np.concatenate(t))
+        return dict(fit=nrmse(fit_p, fit_t), intensity=nrmse(int_p, int_t), motion=np.sqrt(e2 / u2),
+                    fit_rrmse=rrmse(fit_p, fit_t), intensity_rrmse=rrmse(int_p, int_t))
 
     def test_scores_of_two_processes_equal_one_process_and_a_direct_computation(self):
         run = self.tiny_run()
@@ -339,9 +347,15 @@ class EndToEndTests(TruthFolder):
         for report in (one, two):
             for value, reference in ((report["fit"]["nrmse"], expected["fit"]),
                                      (report["intensity"]["e_int"], expected["intensity"]),
-                                     (report["motion"]["e_mot"], expected["motion"])):
+                                     (report["motion"]["e_mot"], expected["motion"]),
+                                     (report["fit"]["rrmse"], expected["fit_rrmse"]),
+                                     (report["intensity"]["rrmse"], expected["intensity_rrmse"])):
                 self.assertLess(abs(value / reference - 1), 1e-6)
         self.assertGreater(abs(one["motion"]["e_mot"] - 1), 1e-3)  # the motion branch is not zero
+        # Positive truth: RRMSE is below nRMSE (|b| > |b - mean b|).
+        self.assertLess(one["intensity"]["rrmse"], one["intensity"]["e_int"])
+        for point in one["time_activity_curves"]["points"]:
+            self.assertLess(point["rrmse_all_frames"], point["nrmse_all_frames"])
         for section, key in (("fit", "nrmse"), ("intensity", "e_int"), ("motion", "e_mot")):
             self.assertAlmostEqual(one[section][key], two[section][key], places=12)
         self.assertEqual(one["time_activity_curves"]["points"], two["time_activity_curves"]["points"])

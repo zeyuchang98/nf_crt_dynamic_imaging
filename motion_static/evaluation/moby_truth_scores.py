@@ -14,6 +14,10 @@ to X + u_i(X)), read by phantoms/moby_source.py and phantoms/moby_truth.py.
     E_int = nRMSE(s J(X, t_j), p_ref_j(X)) over all frames and X in B          (eq. 9)
     E_k = nRMSE(s J(X_k, t_j), p_ref_j(X_k)) over frames, at fixed points X_k  (eq. 11)
 
+Beside each nRMSE (E_fit, E_int, E_k; pooled and per frame) the merge also reports
+RRMSE(a, b) = ||a - b||_2 / ||b||_2 from the same sums (user's request, 2026-12-27). E_mot
+already divides by |u| without subtracting a mean, so it has the RRMSE form.
+
 B_j = {x in G : p_j(x) > epsilon max_G p_j} is the body of frame j, with the maximum over
 the whole grid G (248 x 248 x 200), so a box run scores B_j restricted to its box; B = B_0
 (frame 0, t0, respiratory phase 0). Per-frame scores use each frame's own sums; E_mot(j)
@@ -64,7 +68,7 @@ STATS = ("count", "mean", "m2", "sse")
 
 
 # ---------------------------------------------------------------------------------------
-# nRMSE from mergeable sums
+# nRMSE and RRMSE from mergeable sums
 # ---------------------------------------------------------------------------------------
 
 def frame_stats(prediction, truth):
@@ -95,8 +99,20 @@ def nrmse_of(stats):
     return float(np.sqrt(stats[3] / stats[2])) if stats[2] > 0 else float("nan")
 
 
+def rrmse_of(stats):
+    """RRMSE = sqrt(sse / sum truth^2) of a stats row, with sum truth^2 = m2 + count mean^2
+    (NaN for zero truth). Reported beside nRMSE at the user's request (2026-12-27)."""
+    stats = np.asarray(stats, dtype=np.float64)
+    energy = stats[2] + stats[0] * stats[1] ** 2
+    return float(np.sqrt(stats[3] / energy)) if energy > 0 else float("nan")
+
+
 def nrmse(prediction, truth):
     return nrmse_of(frame_stats(prediction, truth))
+
+
+def rrmse(prediction, truth):
+    return rrmse_of(frame_stats(prediction, truth))
 
 
 # ---------------------------------------------------------------------------------------
@@ -325,6 +341,8 @@ def merge(args):
     fit, intensity, motion = combined["fit"], combined["intensity"], combined["motion"]
     fit_frames = np.array([nrmse_of(row) for row in fit])
     intensity_frames = np.array([nrmse_of(row) for row in intensity])
+    fit_frames_rrmse = np.array([rrmse_of(row) for row in fit])
+    intensity_frames_rrmse = np.array([rrmse_of(row) for row in intensity])
     with np.errstate(invalid="ignore", divide="ignore"):
         motion_frames = np.sqrt(motion[:, 0] / motion[:, 1])
     motion_frames[motion[:, 1] == 0] = np.nan  # phase 0: u = 0
@@ -335,7 +353,9 @@ def merge(args):
     for k, point in enumerate(meta["points"]):
         model_curve, truth_curve = combined["tac_model"][:, k], combined["tac_truth"][:, k]
         curves.append(dict(point, nrmse_all_frames=nrmse(model_curve, truth_curve),
-                           nrmse_window=nrmse(model_curve[in_window], truth_curve[in_window])))
+                           nrmse_window=nrmse(model_curve[in_window], truth_curve[in_window]),
+                           rrmse_all_frames=rrmse(model_curve, truth_curve),
+                           rrmse_window=rrmse(model_curve[in_window], truth_curve[in_window])))
 
     worst = lambda values: [dict(frame=int(window[i]), time=float(times[i]), phase=int(phases[i]),
                                  value=float(values[i])) for i in np.argsort(np.nan_to_num(values, nan=-1))[::-1][:5]]
@@ -347,7 +367,9 @@ def merge(args):
         scored_frames=int(len(window)),
         processes=meta["world_size"], score_seconds_per_process=[m["seconds"] for _, m in parts],
         body=dict(reference_voxels=meta["body_voxels"], frame_voxels=summary(combined["body_voxels"])),
-        fit=dict(nrmse=nrmse_of(combine_stats(fit)), per_frame=summary(fit_frames), worst_frames=worst(fit_frames)),
+        fit=dict(nrmse=nrmse_of(combine_stats(fit)), rrmse=rrmse_of(combine_stats(fit)), per_frame=summary(fit_frames),
+                 per_frame_rrmse=summary(fit_frames_rrmse), worst_frames=worst(fit_frames)),
+        # E_mot (eq. 8) divides by |u| itself, with no mean subtracted: it is of the RRMSE form.
         motion=dict(e_mot=motion_pooled, per_frame_outside_phase_0=summary(motion_frames),
                     worst_frames=worst(motion_frames),
                     rms_error_mm=float(np.sqrt(motion[:, 0].sum() / (len(window) * meta["body_voxels"]))),
@@ -355,34 +377,45 @@ def merge(args):
                     displaced_points_outside_region=dict(
                         max_over_phases=max(max(m["displaced_outside_region"].values(), default=0) for _, m in parts),
                         phases_with_any=sum(sum(v > 0 for v in m["displaced_outside_region"].values()) for _, m in parts))),
-        intensity=dict(e_int=nrmse_of(combine_stats(intensity)), per_frame=summary(intensity_frames),
+        intensity=dict(e_int=nrmse_of(combine_stats(intensity)), rrmse=rrmse_of(combine_stats(intensity)),
+                       per_frame=summary(intensity_frames), per_frame_rrmse=summary(intensity_frames_rrmse),
                        worst_frames=worst(intensity_frames)),
         time_activity_curves=dict(window_seconds=list(TAC_WINDOW), window_frames=int(in_window.sum()), points=curves,
                                   points_outside_region=meta["points_outside_region"], artery_box=meta["artery_box"]))
     (out / "truth_scores.json").write_text(json.dumps(report, indent=2) + "\n")
     with (out / "per_frame_scores.csv").open("w", newline="") as f:
         writer = csv.writer(f)
-        writer.writerow(["frame", "time", "phase", "body_voxels", "e_fit", "e_int", "e_mot"])
+        writer.writerow(["frame", "time", "phase", "body_voxels", "e_fit", "e_fit_rrmse", "e_int", "e_int_rrmse",
+                         "e_mot"])
         for i, frame in enumerate(window):
             writer.writerow([int(frame), f"{times[i]:.2f}", int(phases[i]), int(combined["body_voxels"][i]),
-                             f"{fit_frames[i]:.6g}", f"{intensity_frames[i]:.6g}", f"{motion_frames[i]:.6g}"])
+                             f"{fit_frames[i]:.6g}", f"{fit_frames_rrmse[i]:.6g}", f"{intensity_frames[i]:.6g}",
+                             f"{intensity_frames_rrmse[i]:.6g}", f"{motion_frames[i]:.6g}"])
     np.savez_compressed(out / "tac_curves.npz", times=times, model=combined["tac_model"], truth=combined["tac_truth"],
                         names=np.array([point["name"] for point in meta["points"]]))
-    plot_scores(out / "per_frame_scores.png", times, fit_frames, intensity_frames, motion_frames)
+    plot_scores(out / "per_frame_scores.png", times, (fit_frames, fit_frames_rrmse),
+                (intensity_frames, intensity_frames_rrmse), motion_frames)
     plot_curves(out / "tac_curves.png", times, combined["tac_model"], combined["tac_truth"], curves)
-    print(f"E_fit {report['fit']['nrmse']:.4%}, E_mot {motion_pooled:.4%}, E_int {report['intensity']['e_int']:.4%}; "
-          f"wrote {out / 'truth_scores.json'}", flush=True)
+    print(f"nRMSE: E_fit {report['fit']['nrmse']:.4%}, E_int {report['intensity']['e_int']:.4%}; "
+          f"RRMSE: E_fit {report['fit']['rrmse']:.4%}, E_int {report['intensity']['rrmse']:.4%}; "
+          f"E_mot {motion_pooled:.4%}; wrote {out / 'truth_scores.json'}", flush=True)
     return report
 
 
 def plot_scores(path, times, fit, intensity, motion):
+    """fit and intensity: (nRMSE, RRMSE) per frame; motion: E_mot per frame."""
     plt = pyplot(path.parent)
     figure, axes = plt.subplots(3, 1, figsize=(10, 7), sharex=True)
-    for ax, values, title in zip(axes, (fit, intensity, motion),
-                                 ("E_fit(j), body B_j", "E_int(j), reference body B", "E_mot(j), reference body B")):
-        ax.plot(times, 100 * values, lw=0.4)
+    for ax, (n_values, r_values), title in zip(axes[:2], (fit, intensity),
+                                               ("E_fit(j), body B_j", "E_int(j), reference body B")):
+        ax.plot(times, 100 * n_values, lw=0.4, label="nRMSE")
+        ax.plot(times, 100 * r_values, lw=0.4, label="RRMSE")
+        ax.legend(fontsize=7, loc="upper right")
         ax.set_ylabel("%")
         ax.set_title(title, fontsize=9)
+    axes[2].plot(times, 100 * motion, lw=0.4)
+    axes[2].set_ylabel("%")
+    axes[2].set_title("E_mot(j) = |e| / |u|, reference body B", fontsize=9)
     axes[-1].set_xlabel("time (s)")
     figure.tight_layout()
     figure.savefig(path, dpi=130)
@@ -398,9 +431,10 @@ def plot_curves(path, times, model, truth, curves):
         for ax, selected in zip(axes[k], (slice(None), in_window)):
             ax.plot(times[selected], truth[selected, k], color="0.2", lw=0.6, label="p_ref")
             ax.plot(times[selected], model[selected, k], color="tab:red", lw=0.6, label="s J")
-        axes[k, 0].set_title(f"{curve['name']} voxel {curve['voxel']}: nRMSE {curve['nrmse_all_frames']:.2%}", fontsize=8)
-        axes[k, 1].set_title(f"t in [{TAC_WINDOW[0]:g}, {TAC_WINDOW[1]:g}] s: nRMSE {curve['nrmse_window']:.2%}",
-                             fontsize=8)
+        axes[k, 0].set_title(f"{curve['name']} voxel {curve['voxel']}: nRMSE {curve['nrmse_all_frames']:.2%}, "
+                             f"RRMSE {curve['rrmse_all_frames']:.2%}", fontsize=8)
+        axes[k, 1].set_title(f"t in [{TAC_WINDOW[0]:g}, {TAC_WINDOW[1]:g}] s: nRMSE {curve['nrmse_window']:.2%}, "
+                             f"RRMSE {curve['rrmse_window']:.2%}", fontsize=8)
     axes[0, 0].legend(fontsize=7)
     for ax in axes[-1]:
         ax.set_xlabel("time (s)")

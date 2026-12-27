@@ -129,8 +129,8 @@ at the end of this file.
   2026-12-17. The new data's x and y are the old data's y and x. Box run (start [161, 93,
   65], all 14,401 frames) complete (job 1246669, 2026-12-18, 7 h 16 min): image fit as the
   old box run's (relative L2 2.467% vs 2.472%). Raw truth scores (epsilon 1e-6, no artery
-  points, job 1262116, 2026-12-23): E_fit 3.17%, E_mot 0.964, E_int 1.17; tumor-core curve
-  3.2%, tumor point 142%. A nearly constant 0.37 mm motion error wherever u = 0 points to an
+  points, job 1262116, 2026-12-23), nRMSE (RRMSE): E_fit 3.17% (2.45%), E_int 117% (91.3%);
+  E_mot 96.4% (its own ratio |e|/|u|); tumor-core curve 3.2% (1.2%), tumor point 142% (38%). A nearly constant 0.37 mm motion error wherever u = 0 points to an
   offset between the model's reference configuration and phase 0; whether to align it before
   E_mot and E_int is open for the user (last section).
 - **Open, to decide with the user:** more spatial compression
@@ -4357,13 +4357,21 @@ there included the model, B_0 and the points, and the start). Records:
 [results/dce_mobyx_box64_full_20261217_1220k_r3_s0_32node/truth_scores/](results/dce_mobyx_box64_full_20261217_1220k_r3_s0_32node/truth_scores/truth_scores.json)
 (scores, per-frame CSV, curves, figures, the 8 partials and task logs).
 
-| Score | Pooled | Per frame |
-| --- | --- | --- |
-| E_fit (eq. 6) | 3.17% | median 2.62%, p10-p90 1.94-3.57%, p99 7.08%; frames 0-4: 102%, 97%, 68%, 53%, 41% |
-| E_mot (eqs. 7-8) | 0.964 | median 1.16 (outside phase 0; see below) |
-| E_int (eq. 9) | 1.17 | median 1.19, 1.02-1.25 |
-| Tumor-core curve (eq. 11) | 3.16% all frames, 3.17% in [-36, 150] s | |
-| Tumor curve | 142% all frames, 83% in [-36, 150] s | |
+| Score | nRMSE, pooled | RRMSE, pooled | Per frame |
+| --- | --- | --- | --- |
+| E_fit (eq. 6) | 3.17% | 2.45% | nRMSE median 2.62%, p10-p90 1.94-3.57%, p99 7.08%; frames 0-4: 102%, 97%, 68%, 53%, 41%. RRMSE median 2.01%, p10-p90 1.46-2.76%, frame 0 79.7% |
+| E_int (eq. 9) | 117.3% | 91.3% | nRMSE median 119%, 102-125%; RRMSE median 91.8%, 79.7-97.6% |
+| Tumor-core curve (eq. 11) | 3.16% all frames, 3.17% in [-36, 150] s | 1.15%, 1.87% | |
+| Tumor curve | 142% all frames, 83% in [-36, 150] s | 38.4%, 37.7% | |
+| E_mot (eqs. 7-8) | 96.4% = \|e\| / \|u\|, no mean subtracted (the RRMSE form) | | median 116% (outside phase 0; see below) |
+
+nRMSE divides by \|b - mean b\| (the plan's eq. 4; sqrt(1 - R^2), 100% = predicting the
+mean), RRMSE by \|b\| (100% = predicting zero). Both are reported since 2026-12-27 at the
+user's request (METRICS.md 3.11); the RRMSE values came from re-merging the same partials with
+`moby_truth_scores merge` (code of that day), and every earlier value of `truth_scores.json`
+stayed the same. Over B the two denominators differ by about 1.29 for both E_fit and E_int.
+The run's built-in per-frame score of frame 0 (80% rRMSE over the box) and E_fit's RRMSE of
+frame 0 over B_0 (79.7%) agree.
 
 What the numbers show (verified from the partials and the curve file):
 
