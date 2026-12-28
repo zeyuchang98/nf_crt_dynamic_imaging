@@ -37,6 +37,7 @@ cause of the remaining 14.7% aligned E_int (rank-3 bound 0.46%); its cause is un
 **User decisions (2026-12-27).** Align at evaluation first (done). Retraining with anchors at
 every phase-0 frame: set aside ("I don't like this multi anchor approach"). The user prefers to
 change the intensity rank or add a loss term; the rank check found R = 3 right.
+**User decision (2026-12-28).** Keep R = 3.
 
 **Open, for the user to decide (nothing is implemented for training):**
 1. Fixing the reference in training. Proposed, not approved, plan not written: a zero
@@ -44,8 +45,8 @@ change the intensity rank or add a loss term; the rank check found R = 3 right.
    breathing signal; makes the reference the average position). It changes the evaluation
    convention: compare motion with u - u_bar and read J at X + u_bar (u_bar from the truth, not
    fitted). Costs: one weight lambda, extra motion queries per step.
-2. R = 4 instead of 3: lowers the best tumor curves from about 3-4% to about 1%; pooled change
-   0.36% -> 0.22%.
+2. Closed 2026-12-28: the user keeps R = 3. (R = 4 would lower the best tumor curves from about
+   3-4% to about 1%; pooled change 0.36% -> 0.22%.)
 3. Why the motion amplitude is low after alignment (hypothesis: missed motion where the image is
    flat). A check needs per-voxel motion-error sums: a rerun of the aligned scores' motion step
    with one more output (about 2 min per task).
