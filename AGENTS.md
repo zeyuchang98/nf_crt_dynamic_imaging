@@ -21,6 +21,8 @@
 - Use English for all new or updated content in project files, including code identifiers, comments, docstrings, documentation, progress records, configuration descriptions, logs, and plot or report text.
 - Use English names for new files and directories. Preserve existing paths unless renaming is part of the approved task.
 - Apply this rule within the assigned scope. Preserve mathematical meaning, numerical results, and data values; do not translate unrelated files as part of another task.
+- Reply to the user in English that follows ASD-STE100 (Simplified Technical English): use short sentences (at most 20 words for instructions and 25 words for descriptions), one topic per sentence, the active voice, simple tenses, one meaning per word, no idioms or slang, and numbered steps for procedures.
+- In these replies, keep code identifiers, file paths, commands, mathematics, and numbers exactly as they are.
 
 ## Code Style
 - Prefer simple, clear, readable implementations.
