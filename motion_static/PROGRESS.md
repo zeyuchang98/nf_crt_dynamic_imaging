@@ -4550,3 +4550,20 @@ Interpretation (not tested):
 - The remaining 14.7% aligned E_int is constant in time: a static difference between J read
   through g_bar and p_ref (for example at edges, or at the 2.9% of voxels whose X + g_bar leaves
   the box), not a breathing leak.
+
+## Best rank of the true intensity p_ref (2026-12-27): job submitted
+
+Asked by the user (2026-12-27): settle the intensity rank R before changing the model or the
+loss. R = 3 was chosen on 2026-10-26 from a data-only stand-in on the old 2D slice (the SVD of
+the frames of one respiratory phase). The new data's p_ref allows the direct check: the truncated
+SVD of P = p_ref over B (198,524 voxels) and all 14,401 frames, no mean removed (R counts the
+static part). By Eckart-Young it is the lowest pooled error any rank-R intensity can reach
+against p_ref (RRMSE, and nRMSE as E_int), so it also shows whether rank can explain the aligned
+E_int of 14.7%. Beside it, the data-only rule on the data p of single phases (0 and 25), as real
+data would need, and the best rank-R curves at the tumor points.
+
+Code: [evaluation/moby_rank_check.py](evaluation/moby_rank_check.py) (time Gram matrix in
+float64, its eigenvalues; pooled and per-frame errors for R = 1-20). Tests
+([tests/test_moby_rank_check.py](tests/test_moby_rank_check.py), 3): the Gram route equals
+numpy's SVD (pooled and per frame), a rank-3 matrix leaves nothing at rank 3, and the whole check
+on the fake source equals a direct SVD of p_ref read from the files.
