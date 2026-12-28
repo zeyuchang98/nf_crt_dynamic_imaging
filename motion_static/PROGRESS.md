@@ -2579,6 +2579,7 @@ Queue waits, as the user asked to record (Slurm submit to start):
 | 1262116_[0-7] (its truth scores, array of 8) | 1 each, 1 h, gh | 12-22 22:38:15 | 12-23 04:47:35 to 05:03:26 | 6 h 9 min to 6 h 25 min |
 | 1281731_[0-7] (its aligned scores, motion step, array of 8) | 1 each, 1 h, gh | 12-27 22:03:02 | 12-27 22:04:57 to 22:12:10 | 2 min to 9 min |
 | 1281732_[0-7] (aligned step, afterok on 1281731) | 1 each, 1 h, gh | 12-27 22:03:08 | 12-27 22:16:15 to 22:21:22 | 2.5 to 7.6 min after the motion step ended |
+| 1281982 (best rank of p_ref, `evaluate.sbatch`) | 1, 2 h, gh-dev | 12-27 22:56:57 | 12-27 23:00:29 | 3 min 32 s |
 
 The same run as a chain of short jobs, submitted alongside 1148080 at the user's request
 (2026-11-17) to compare how fast each finishes: `submit_chain.sh 4 32 02:00:00 100`, same
@@ -4551,7 +4552,7 @@ Interpretation (not tested):
   through g_bar and p_ref (for example at edges, or at the 2.9% of voxels whose X + g_bar leaves
   the box), not a breathing leak.
 
-## Best rank of the true intensity p_ref (2026-12-27): job submitted
+## Best rank of the true intensity p_ref (2026-12-27): done, R = 3 confirmed
 
 Asked by the user (2026-12-27): settle the intensity rank R before changing the model or the
 loss. R = 3 was chosen on 2026-10-26 from a data-only stand-in on the old 2D slice (the SVD of
@@ -4567,3 +4568,43 @@ float64, its eigenvalues; pooled and per-frame errors for R = 1-20). Tests
 ([tests/test_moby_rank_check.py](tests/test_moby_rank_check.py), 3): the Gram route equals
 numpy's SVD (pooled and per frame), a rank-3 matrix leaves nothing at rank 3, and the whole check
 on the fake source equals a direct SVD of p_ref read from the files.
+
+Run: gh-dev job 1281982 (code fb02471; epsilon 1e-6, no artery points), 30 min (29 of them
+reading the 14,401 p_ref frames), 13.9 GB host memory, exit 0. Records:
+[results/.../rank_check/](results/dce_mobyx_box64_full_20261217_1220k_r3_s0_32node/rank_check/rank_check.json)
+(`rank_check.json`, `rank_check.npz` with the eigenvalues and the top 20 time vectors,
+`rank_check.png`, job log).
+
+| R | sigma_R | Best rank-R error over B, all frames: RRMSE (nRMSE) | Per frame, max RRMSE | Tumor-core curve nRMSE (RRMSE) | Tumor curve nRMSE (RRMSE) | Data p, phase 0 only / phase 25 only: RRMSE |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | 32.9 | 10.1% (13.0%) | 28.2% | 84.5% (30.8%) | 79.2% (21.4%) | 10.3% / 9.75% |
+| 2 | 3.22 | 2.88% (3.70%) | 9.12% | 5.48% (2.00%) | 12.1% (3.27%) | 2.88% / 2.60% |
+| 3 | 0.946 | 0.357% (0.459%) | 0.98% | 2.95% (1.08%) | 4.30% (1.16%) | 0.302% / 0.271% |
+| 4 | 0.0922 | 0.223% (0.286%) | 0.58% | 1.25% (0.45%) | 0.90% (0.24%) | 0.103% / 0.097% |
+| 5 | 0.0648 | 0.106% (0.137%) | 0.49% | 1.23% (0.45%) | 0.90% (0.24%) | 0.053% / 0.052% |
+| 6 | 0.0291 | 0.059% (0.076%) | 0.17% | 0.72% (0.26%) | 0.69% (0.19%) | 0.007% / 0.005% |
+
+Verified:
+- The spectrum has one clear gap, after R = 3: sigma_3 / sigma_4 = 10.3 (sigma_1 / sigma_2 = 10.2,
+  sigma_2 / sigma_3 = 3.4, then 1.4 and 2.2). Rank 3 leaves 0.36% (RRMSE) of p_ref; no frame
+  above 1%.
+- The data-only rule (the data p of one phase, 72-73 frames 10 s apart) has its knee at the same
+  R = 3 for phases 0 and 25 (0.30% and 0.27%).
+- The time vectors: v_1 is the mean enhancement, v_2 and v_3 the slower and faster kinetics,
+  v_4 is slow too (0.6% of its energy above 0.2 Hz). v_5 is the breathing-rate ripple of p_ref
+  (99% of its energy above 0.2 Hz, at the 0.4 Hz harmonics); it is why p_ref over all frames
+  levels off near 0.005% while one phase falls to 1e-6.
+- Rank 4 changes the pooled error little (0.36% -> 0.22%) but the tumor curves much
+  (2.95% -> 1.25%, 4.30% -> 0.90% nRMSE).
+
+Interpretation:
+- R = 3 stays the right rank for this box: it is where the spectrum drops by a factor of 10,
+  and the data-only rule, the one real data allow, finds the same R.
+- Rank does not explain the model's aligned E_int (14.7% nRMSE, 11.5% RRMSE): the best rank-3
+  intensity reaches 0.46% (0.36%), 30 times lower. The remaining intensity error comes from
+  elsewhere (not tested: the per-voxel alignment, motion errors at edges, the 2.9% of voxels
+  aligned outside the box, the networks' resolution).
+- At the two points the model is near the rank-3 bound already (raw tumor-core curve 3.16%
+  against 2.95%; aligned tumor curve 4.94% with g_c against 4.30%). R = 4 would lower that bound
+  to about 1%, at the cost of a component 10 times weaker than the third.
+
