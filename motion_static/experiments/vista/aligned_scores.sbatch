@@ -6,9 +6,11 @@
 # `moby_aligned_scores merge --out OUT` may run anywhere, e.g. locally on a copy.
 #
 # Submit from the repository root on Vista, choosing queue, wall time and the task count n:
-#   first=$(sbatch --parsable -p gh -t 01:00:00 --array=0-7 motion_static/experiments/vista/aligned_scores.sbatch \
-#       motion RUN OUT --epsilon 1e-6 --device cuda)
-#   sbatch -p gh -t 01:00:00 --array=0-7 --dependency=afterok:${first%%;*} \
+#   sbatch -p gh -t 01:00:00 --array=0-7 motion_static/experiments/vista/aligned_scores.sbatch \
+#       motion RUN OUT --epsilon 1e-6 --device cuda
+# then, with the job id ID that it prints (Vista's sbatch also prints a banner to stdout, so
+# capturing --parsable output does not give the id alone):
+#   sbatch -p gh -t 01:00:00 --array=0-7 --dependency=afterok:ID \
 #       motion_static/experiments/vista/aligned_scores.sbatch aligned RUN OUT --epsilon 1e-6 \
 #       --artery-connectivity none --device cuda
 # The array must run 0..n-1 (n = SLURM_ARRAY_TASK_COUNT). Each task's log, with the code commit

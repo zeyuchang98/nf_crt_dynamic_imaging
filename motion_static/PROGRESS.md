@@ -4489,3 +4489,8 @@ truth seen from a fixed affine reference map gives g_bar = that map and zero ali
 intensity error; on the tiny run, splits over 1, 2 and 3 processes give the scores of a direct
 whole-array computation (relative 1e-5), the split adds up (1e-6), the raw E_mot equals the
 scorer's, and incomplete or inconsistent partials are refused. Full suite: 254 tests pass.
+
+Submitted 2026-12-27 from the Vista checkout at code 860f274 (epsilon 1e-6, no artery points, as
+the raw scores): motion step array 1281731_[0-7] and aligned step array 1281732_[0-7]
+(afterok on the first), 1 node each, 1 h, gh; output
+`results/dce_mobyx_box64_full_20261217_1220k_r3_s0_32node/aligned_scores/`.
