@@ -133,9 +133,12 @@ at the end of this file.
   E_mot 96.4% (its own ratio |e|/|u|); tumor-core curve 3.2% (1.2%), tumor point 142% (38%).
   Motion arrows (2026-12-27): the true motion in the box is nearly a uniform shift along
   (y, z); the model's J sits about 0.3 mm along that direction from phase 0, and its motion
-  amplitude is about 79% of the truth's (last section). A nearly constant 0.37 mm motion error wherever u = 0 points to an
-  offset between the model's reference configuration and phase 0; whether to align it before
-  E_mot and E_int is open for the user (last section).
+  amplitude is about 79% of the truth's. A nearly constant 0.37 mm motion error wherever u = 0 points to an
+  offset between the model's reference configuration and phase 0. The user chose (2026-12-27)
+  to align at evaluation first (one fixed per-voxel map fitted with the true motion, plus a
+  translation-only comparison; METRICS.md 3.11); a retraining with anchors at every phase-0
+  frame was discussed and set aside by the user. Aligned scores: implemented and tested, Vista
+  jobs in the last section. From 2026-12-27 all new tests are 3D only (user).
 - **Open, to decide with the user:** more spatial compression
   for 3D (Umberto, 2026-10-25: e.g. hash-table size); the NF budget under protocol A;
   POUnet as a later baseline.
@@ -4464,3 +4467,25 @@ if J and d change together), and it under-represents the motion amplitude, leavi
 motion in J's time dependence. Raw E_mot and E_int then count the offset as error, and comparing
 J with p_ref voxel by voxel turns a 2-3 voxel shift on sharp edges into E_int above 100%.
 Whether and how to align before scoring is still the user's decision.
+
+## Aligned truth scores of the new box run (2026-12-27): implemented, jobs submitted
+
+Asked by the user (2026-12-27): align the model's reference to the truth's at evaluation and
+rescore, before any retraining. Agreed method (proposed 2026-12-27; METRICS.md 3.11, "Aligned
+scores"): the per-voxel fixed map g_bar(X) = time mean of e_j(X) over all 14,401 frames (the
+least-squares fixed reference map; fitted with the true motion, so simulation only), and the
+translation g_c (mean of e over frames and B) for comparison. Reported beside the raw scores:
+E_mot aligned (|e - g| / |u|) and reference-free (|e - g| / |u - u_bar|), the exact split of the
+raw motion error into reference choice (N sum |g_bar|^2) and a time-varying part, E_int aligned
+(s J(X + g(X), t) against p_ref(X, t); nRMSE and RRMSE) and the aligned point curves.
+
+Code: [evaluation/moby_aligned_scores.py](evaluation/moby_aligned_scores.py) (steps `motion`,
+`aligned`, `merge`; it reuses the scorer's inputs, which moved into
+`moby_truth_scores.scoring_inputs` without a change of the raw scores) and
+[experiments/vista/aligned_scores.sbatch](experiments/vista/aligned_scores.sbatch) (an array per
+step; the aligned step depends on the motion step). Tests
+([tests/test_moby_aligned_scores.py](tests/test_moby_aligned_scores.py)): a model that is the
+truth seen from a fixed affine reference map gives g_bar = that map and zero aligned motion and
+intensity error; on the tiny run, splits over 1, 2 and 3 processes give the scores of a direct
+whole-array computation (relative 1e-5), the split adds up (1e-6), the raw E_mot equals the
+scorer's, and incomplete or inconsistent partials are refused. Full suite: 254 tests pass.

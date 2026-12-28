@@ -453,6 +453,33 @@ Sums are float64 per frame: count, mean, the squared deviations from that mean a
 error. Frames pool by Chan et al.'s update of the mean and squared deviations, so the pooled
 nRMSE does not depend on how frames are split over processes.
 
+**Aligned scores (agreed with the user 2026-12-27; reported beside the raw scores above, which
+do not change).** $\hat f=\hat J(x+\hat d,t)$ does not change when $\hat J$ and $\hat d$ are
+reparameterized together by one invertible map of the reference space, and $\hat d(x,t_0)=0$
+fixes that map at $t_0$ only, so the raw scores also count the model's choice of reference. The
+model's reference holds the tissue point $X$ at $X+e_j(X)$; a fixed reference map
+$X\mapsto X+g(X)$ gives $e_j=g$ at every frame. The least-squares fixed map, fitted with the
+true motion (simulation only), is the time mean over the $N$ scored frames
+$$
+\bar g(X)=\frac1N\sum_j e_j(X),\qquad
+\sum_j\sum_{X\in B}\lvert e_j\rvert^2=\sum_j\sum_{X\in B}\lvert e_j-\bar g\rvert^2+N\sum_{X\in B}\lvert\bar g\rvert^2
+$$
+(time-varying error plus reference choice, exactly). The translation-only map is the constant
+$g_c$, the mean of $e_j(X)$ over all $j$ and $X\in B$. For $g=\bar g$ and $g=g_c$:
+- $E_{\mathrm{mot}}^{\mathrm{al}}=\lVert e-g\rVert/\lVert u\rVert$ (the denominator of eq. 8) and
+  the reference-free $\lVert e-g\rVert/\lVert u-\bar u\rVert$ with
+  $\bar u(X)=\frac1N\sum_j u_{i(j)}(X)$; $u-\bar u$ is the same for every fixed reference of the
+  truth, and it is not zero at the phases where $u\approx0$, so it also gives per-frame values there.
+- $E_{\mathrm{int}}^{\mathrm{al}}$: nRMSE and RRMSE of $s\hat J(X+g(X),t_j)$ against
+  $p^{\mathrm{ref}}_j(X)$ over all frames and $X\in B$; per frame.
+- $E_k^{\mathrm{al}}$: the same at the points, $s\hat J(X_k+g(X_k),t)$ against
+  $p^{\mathrm{ref}}(X_k,t)$, over all frames and the window. $\bar g$ exists on $B$ only, so a
+  point outside $B$ is left out and listed.
+Points $X+g(X)$ outside a box run's region are counted, not removed. Implemented in
+[evaluation/moby_aligned_scores.py](evaluation/moby_aligned_scores.py) (a motion step for
+$\sum_j e_j$ and $\sum_j u_{i(j)}$, then an aligned step, then a merge that also saves $\bar g$,
+$g_c$ and $\bar u$ in `alignment.npz`).
+
 ## 4. Existing evaluation conventions to preserve
 
 - **Temporal domain:** midpoint experiments separately evaluate training-grid

@@ -204,9 +204,12 @@ def run_identity(run):
                 model_sha256=file_sha256(run / "model.pt"))
 
 
-def score(args):
-    started = time.time()
-    run, out = Path(args.run), Path(args.out)
+def scoring_inputs(args):
+    """Everything one scoring process needs, shared with evaluation/moby_aligned_scores.py:
+    the model's queries, the p0 / p0_ref / whole-grid sources, the scored window, B = B_0, the
+    points X_k (when args.artery_connectivity is given) and this process's respiratory phases.
+    Close the three sources with `close_inputs` afterwards."""
+    run = Path(args.run)
     rank = args.rank if args.rank is not None else int(os.environ.get("RANK", 0))
     world = args.world_size if args.world_size is not None else int(os.environ.get("WORLD_SIZE", 1))
     if not 0 <= rank < world:
@@ -231,7 +234,6 @@ def score(args):
     is_box = tuple(p0.shape) != tuple(p0.source_shape)
     if not (np.array_equal(ref.times, p0.times) and np.array_equal(ref.phases, p0.phases)):
         raise ValueError("p0_ref frames do not have the times and phases of p0")
-    axes = (p0.x, p0.y, p0.z)
     window = moby_source.observed_frames(data, p0)  # without the frames of excluded phases
     if window[0] != 0:
         raise ValueError("B = B_0 needs frame 0 (t0) in the window")
@@ -244,42 +246,69 @@ def score(args):
     body = np.flatnonzero(first.reshape(-1) > args.epsilon * frame_maximum(0, first))
 
     # X_k from the whole volume's reference indicators; keep those inside the region.
-    connectivity = None if args.artery_connectivity == "none" else int(args.artery_connectivity)
-    all_points, box_info = reference_points(reference_indicators(root), p0.spacing[0], connectivity)
-    region_start = np.array(p0.box_start)
-    kept, dropped = [], []
-    for point in all_points:
-        local = np.array(point["voxel"]) - region_start
-        (kept if np.all((local >= 0) & (local < np.array(p0.shape))) else dropped).append(dict(point, local=local.tolist()))
+    kept, dropped, box_info = [], [], None
+    connectivity_choice = getattr(args, "artery_connectivity", None)
+    if connectivity_choice is not None:
+        connectivity = None if connectivity_choice == "none" else int(connectivity_choice)
+        all_points, box_info = reference_points(reference_indicators(root), p0.spacing[0], connectivity)
+        region_start = np.array(p0.box_start)
+        for point in all_points:
+            local = np.array(point["voxel"]) - region_start
+            (kept if np.all((local >= 0) & (local < np.array(p0.shape))) else dropped).append(dict(point, local=local.tolist()))
     point_flat = np.array([np.ravel_multi_index(point["local"], p0.shape) for point in kept], dtype=np.int64)
 
-    displacements = PhaseDisplacements(root, box_start, box_shape)
     window_phases = p0.phases[window]
     phases = np.unique(window_phases)
-    mine = phases[frame_shards(len(phases), world)[rank]]  # at most one process per phase
+    return dict(
+        run=run, rank=rank, world=world, queries=queries, root=root, scale=scale, excluded=list(excluded),
+        p0=p0, ref=ref, whole=whole, axes=(p0.x, p0.y, p0.z), window=window, window_phases=window_phases,
+        frame_maximum=frame_maximum, body=body, points=kept, points_dropped=dropped, artery_box=box_info,
+        point_flat=point_flat, displacements=PhaseDisplacements(root, box_start, box_shape),
+        mine=phases[frame_shards(len(phases), world)[rank]])  # at most one process per phase
+
+
+def close_inputs(inputs):
+    for source in (inputs["p0"], inputs["ref"], inputs["whole"]):
+        source.close()
+
+
+def input_meta(inputs, args):
+    """The identity of a process's inputs: equal in every partial of one scoring."""
+    p0 = inputs["p0"]
+    return dict(
+        **run_identity(inputs["run"]), source_root=str(inputs["root"].resolve()), scale=inputs["scale"],
+        epsilon=args.epsilon, excluded_phases=inputs["excluded"],
+        region=dict(box_start=list(p0.box_start), box_shape=list(p0.shape)),
+        window_frames=[int(inputs["window"][0]), int(inputs["window"][-1])], body_voxels=int(len(inputs["body"])),
+        world_size=inputs["world"], code_commit=git_commit())
+
+
+def score(args):
+    started = time.time()
+    out = Path(args.out)
+    inputs = scoring_inputs(args)
+    p0, window, window_phases, rank = inputs["p0"], inputs["window"], inputs["window_phases"], inputs["rank"]
     pieces, outside = [], {}
-    for done, phase in enumerate(mine, 1):
+    for done, phase in enumerate(inputs["mine"], 1):
         frames = window[window_phases == phase]
         arrays, outside[int(phase)] = score_phase(
-            queries, scale, args.epsilon, frames, p0.times, p0.read_raw, ref.read_raw, frame_maximum,
-            displacements.read(int(phase)), axes, p0.fov, body, point_flat)
+            inputs["queries"], inputs["scale"], args.epsilon, frames, p0.times, p0.read_raw, inputs["ref"].read_raw,
+            inputs["frame_maximum"], inputs["displacements"].read(int(phase)), inputs["axes"], p0.fov,
+            inputs["body"], inputs["point_flat"])
         arrays["frames"] = frames
         pieces.append(arrays)
-        print(f"rank {rank}: phase {phase} ({done}/{len(mine)}), {len(frames)} frames, "
+        print(f"rank {rank}: phase {phase} ({done}/{len(inputs['mine'])}), {len(frames)} frames, "
               f"{time.time() - started:.0f} s", flush=True)
-    for source in (p0, ref, whole):
-        source.close()
+    close_inputs(inputs)
 
     merged = {key: np.concatenate([piece[key] for piece in pieces]) for key in pieces[0]} if pieces else {}
     meta = dict(
-        **run_identity(run), source_root=str(root.resolve()), scale=scale, epsilon=args.epsilon,
-        artery_connectivity=args.artery_connectivity, excluded_phases=list(excluded), region=dict(box_start=list(p0.box_start), box_shape=list(p0.shape)),
-        window_frames=[int(window[0]), int(window[-1])], body_voxels=int(len(body)), points=kept,
-        points_outside_region=dropped, artery_box=box_info, phases=[int(p) for p in mine],
-        displaced_outside_region=outside, rank=rank, world_size=world, code_commit=git_commit(),
+        **input_meta(inputs, args), artery_connectivity=args.artery_connectivity, points=inputs["points"],
+        points_outside_region=inputs["points_dropped"], artery_box=inputs["artery_box"],
+        phases=[int(p) for p in inputs["mine"]], displaced_outside_region=outside, rank=rank,
         device=args.device, batch_points=args.batch_points, seconds=time.time() - started)
     (out / "partials").mkdir(parents=True, exist_ok=True)
-    np.savez_compressed(out / "partials" / f"rank_{rank}_of_{world}.npz", meta=json.dumps(meta),
+    np.savez_compressed(out / "partials" / f"rank_{rank}_of_{inputs['world']}.npz", meta=json.dumps(meta),
                         window=window, times=p0.times[window], phases=window_phases, **merged)
     print(f"rank {rank}: wrote {len(merged.get('frames', []))} frames in {time.time() - started:.0f} s", flush=True)
 
