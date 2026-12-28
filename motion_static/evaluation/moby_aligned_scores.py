@@ -373,20 +373,25 @@ def merge(args):
 
 def plot_frames(path, times, voxel_stats, translation_stats, rms_frames):
     plt = pyplot(path.parent)
-    figure, axes = plt.subplots(2, 1, figsize=(10, 6), sharex=True)
+    figure, axes = plt.subplots(2, 1, figsize=(10, 6.5))
     for stats, name in ((voxel_stats, "per-voxel g_bar"), (translation_stats, "translation g_c")):
         axes[0].plot(times, [100 * nrmse_of(r) for r in stats], lw=0.4, label=f"nRMSE, {name}")
         axes[0].plot(times, [100 * rrmse_of(r) for r in stats], lw=0.4, label=f"RRMSE, {name}")
     axes[0].set_ylabel("%")
     axes[0].set_title("Aligned E_int(j): s J(X + g(X), t_j) against p_ref_j(X), X in B", fontsize=9)
     axes[0].legend(fontsize=7, loc="upper right")
+    axes[0].set_xlabel("time (s)")
+    # Breathing is fast against the series: show the motion over a short window after the first
+    # frames (display only; the CSV holds every frame).
+    shown = slice(min(200, len(times) - 1), min(350, len(times)))
     for key, label in (("e2", "e (raw)"), ("e_minus_gbar2", "e - g_bar"), ("e_minus_gc2", "e - g_c"),
                        ("u2", "u"), ("u_minus_ubar2", "u - u_bar")):
-        axes[1].plot(times, rms_frames[key], lw=0.4, label=label)
+        axes[1].plot(times[shown], rms_frames[key][shown], lw=0.9, label=label)
     axes[1].set_ylabel("RMS over B (mm)")
-    axes[1].set_title("Motion error and true motion per frame", fontsize=9)
+    axes[1].set_title(f"Motion error and true motion per frame, t in [{times[shown][0]:g}, {times[shown][-1]:g}] s",
+                      fontsize=9)
     axes[1].legend(fontsize=7, loc="upper right", ncol=5)
-    axes[-1].set_xlabel("time (s)")
+    axes[1].set_xlabel("time (s)")
     figure.tight_layout()
     figure.savefig(path, dpi=130)
     plt.close(figure)

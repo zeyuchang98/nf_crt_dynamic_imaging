@@ -137,8 +137,10 @@ at the end of this file.
   offset between the model's reference configuration and phase 0. The user chose (2026-12-27)
   to align at evaluation first (one fixed per-voxel map fitted with the true motion, plus a
   translation-only comparison; METRICS.md 3.11); a retraining with anchors at every phase-0
-  frame was discussed and set aside by the user. Aligned scores: implemented and tested, Vista
-  jobs in the last section. From 2026-12-27 all new tests are 3D only (user).
+  frame was discussed and set aside by the user. Aligned scores (jobs 1281731/1281732): E_mot
+  96.4% -> 25.6% (38.2% of the motion around its mean), E_int 117% (91.3%) -> 14.7% (11.5%),
+  tumor curve 142% -> 6.4%; the reference choice was 93% of the raw squared motion error (last
+  section). From 2026-12-27 all new tests are 3D only (user).
 - **Open, to decide with the user:** more spatial compression
   for 3D (Umberto, 2026-10-25: e.g. hash-table size); the NF budget under protocol A;
   POUnet as a later baseline.
@@ -2575,6 +2577,8 @@ Queue waits, as the user asked to record (Slurm submit to start):
 | 1152427 (formal, one long continuation) | 32, 10 h, gh | 11-18 15:10:41 | 11-20 01:05:00 | 33 h 54 min |
 | 1246669 (new data's box run, 2026-12) | 32, 10 h, gh | 12-17 23:28:28 | 12-18 13:39:17 | 14 h 11 min |
 | 1262116_[0-7] (its truth scores, array of 8) | 1 each, 1 h, gh | 12-22 22:38:15 | 12-23 04:47:35 to 05:03:26 | 6 h 9 min to 6 h 25 min |
+| 1281731_[0-7] (its aligned scores, motion step, array of 8) | 1 each, 1 h, gh | 12-27 22:03:02 | 12-27 22:04:57 to 22:12:10 | 2 min to 9 min |
+| 1281732_[0-7] (aligned step, afterok on 1281731) | 1 each, 1 h, gh | 12-27 22:03:08 | 12-27 22:16:15 to 22:21:22 | 2.5 to 7.6 min after the motion step ended |
 
 The same run as a chain of short jobs, submitted alongside 1148080 at the user's request
 (2026-11-17) to compare how fast each finishes: `submit_chain.sh 4 32 02:00:00 100`, same
@@ -4468,7 +4472,7 @@ motion in J's time dependence. Raw E_mot and E_int then count the offset as erro
 J with p_ref voxel by voxel turns a 2-3 voxel shift on sharp edges into E_int above 100%.
 Whether and how to align before scoring is still the user's decision.
 
-## Aligned truth scores of the new box run (2026-12-27): implemented, jobs submitted
+## Aligned truth scores of the new box run (2026-12-27): done
 
 Asked by the user (2026-12-27): align the model's reference to the truth's at evaluation and
 rescore, before any retraining. Agreed method (proposed 2026-12-27; METRICS.md 3.11, "Aligned
@@ -4493,4 +4497,51 @@ scorer's, and incomplete or inconsistent partials are refused. Full suite: 254 t
 Submitted 2026-12-27 from the Vista checkout at code 860f274 (epsilon 1e-6, no artery points, as
 the raw scores): motion step array 1281731_[0-7] and aligned step array 1281732_[0-7]
 (afterok on the first), 1 node each, 1 h, gh; output
-`results/dce_mobyx_box64_full_20261217_1220k_r3_s0_32node/aligned_scores/`.
+`results/dce_mobyx_box64_full_20261217_1220k_r3_s0_32node/aligned_scores/`. All 16 tasks exit 0
+(motion step 50-62 s in the scorer, aligned step 254-542 s; at most 1.65 GB host memory); merged
+locally. Records in
+[results/.../aligned_scores/](results/dce_mobyx_box64_full_20261217_1220k_r3_s0_32node/aligned_scores/aligned_scores.json):
+`aligned_scores.json`, `alignment.npz` (g_bar, g_c, u_bar on B), `per_frame_aligned.csv/png`,
+`tac_curves_aligned.npz/png`, the aligned partials and the job logs. The motion partials (8 x 7.6
+MB, needed by `merge`) are not in git; they are on Vista and in the local results folder.
+
+| Score (all 14,401 frames, B) | Raw | Aligned, per voxel (g_bar) | Aligned, translation (g_c) |
+| --- | --- | --- | --- |
+| E_mot = \|e - g\| / \|u\| | 96.4% | 25.6% | 50.7% |
+| \|e - g\| / \|u - u_bar\| (reference-free) | -- | 38.2% | 75.8% |
+| RMS motion error (mm; RMS u 0.458, RMS u - u_bar 0.306) | 0.441 | 0.117 | 0.232 |
+| E_int, nRMSE (RRMSE) | 117.3% (91.3%) | 14.7% (11.5%) | 58.9% (45.8%) |
+| Tumor-core curve, nRMSE (RRMSE), all frames | 3.16% (1.15%) | 5.14% (1.87%) | 3.21% (1.17%) |
+| Tumor curve, nRMSE (RRMSE), all frames | 142% (38.4%) | 6.44% (1.74%) | 4.94% (1.33%) |
+
+Verified:
+- The map: g_c = (-0.030, +0.221, +0.302) mm, 0.375 mm along the breathing direction (the shift
+  of J seen on the yz plane, 0.37-0.41 mm). g_bar has RMS 0.426 mm, of which 0.200 mm RMS is not
+  uniform; |g_bar| is 0.15-0.63 mm (p10-p90), at most 0.91 mm. X + g_bar leaves the box for 5,779
+  of the 198,524 voxels (2.9%; 8,461 for g_c); they are counted.
+- The split is exact: the reference choice (N sum |g_bar|^2) is 93.0% of the raw squared motion
+  error, the time-varying part 7.0% (both steps give the same sum |e|^2 to all stored digits).
+- The time-varying error follows u - u_bar: by breath position (frame mod 50, frames >= 200),
+  median RMS |e - g_bar| is 0.030 and 0.037 mm at positions 10 and 35, where u is near its mean,
+  and 0.07-0.16 mm elsewhere: 0.35-0.5 of RMS |u - u_bar| at each position (0.76 at position
+  35, where both are small). It has no trend
+  over the series (median 0.125 mm in each part from frame 5 on). Frames 0-4 fall from 0.43 to
+  0.25 mm (frame 0 keeps the anchor's reference: e = 0, so e - g_bar = -g_bar).
+- Aligned E_int is the same at every breath position (median 14.78-14.85% nRMSE, frames >= 200)
+  and over the series (medians 14.6-15.2% after frame 5); frames 0-4 fall from 66% to 21%.
+- At the two points the translation aligns better than the per-voxel map; per-voxel g_bar at the
+  tumor-core point is (-0.045, +0.318, +0.432) mm.
+
+Interpretation (not tested):
+- Most of the raw motion and intensity error was the model's choice of reference: one fixed map
+  removes 93% of the squared motion error and brings E_int from 117% to 14.7%.
+- The remaining motion error is a constant fraction of the motion around its mean, so the model's
+  motion has roughly 50-65% of the true amplitude around the mean position (the earlier estimate
+  from mean shifts between two frames was 79%).
+- J shows no measurable breathing motion: a moving J would make aligned E_int change with the
+  breath position, and it does not. This does not support the earlier estimate of 22% of the
+  motion in J. A possible reason why the image still fits: the missed motion is where the image
+  has little gradient, where motion does not change the image (not checked).
+- The remaining 14.7% aligned E_int is constant in time: a static difference between J read
+  through g_bar and p_ref (for example at edges, or at the 2.9% of voxels whose X + g_bar leaves
+  the box), not a breathing leak.
