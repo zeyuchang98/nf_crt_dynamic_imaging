@@ -4531,6 +4531,11 @@ Verified:
   and over the series (medians 14.6-15.2% after frame 5); frames 0-4 fall from 66% to 21%.
 - At the two points the translation aligns better than the per-voxel map; per-voxel g_bar at the
   tumor-core point is (-0.045, +0.318, +0.432) mm.
+- The model's reference against the average breathing position (ad hoc, from `alignment.npz`): a
+  model in the time-average configuration with correct motion would give g_bar = u_bar. The mean
+  vectors agree within 0.046 mm (g_bar (-0.030, +0.221, +0.302), u_bar (-0.018, +0.193, +0.267)),
+  but the non-uniform parts do not: 0.200 mm RMS in g_bar against 0.085 mm in u_bar, correlation
+  0.29-0.46 per component, RMS(g_bar - u_bar) 0.195 mm.
 
 Interpretation (not tested):
 - Most of the raw motion and intensity error was the model's choice of reference: one fixed map
