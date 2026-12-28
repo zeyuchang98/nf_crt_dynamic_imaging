@@ -13,6 +13,10 @@ Neural-field (NF) dynamic imaging for PACT (circular Radon transform).
   - `comparisons/` (tracked) holds cross-run figures, tables and evaluation records, one folder per comparison with a README; index in `comparisons/README.md`.
 - Read `motion_static/PROGRESS.md` (status, conclusions) before work; `METRICS.md` for metric definitions.
 
+## Communication
+- Reply to the user in English that follows ASD-STE100 (Simplified Technical English): short sentences (at most 20 words for instructions, 25 for descriptions), one topic per sentence, active voice, simple tenses, one meaning per word, no idioms or slang, numbered steps for procedures.
+- Keep code identifiers, file paths, commands, math and numbers exactly as they are.
+
 ## Roles and scope
 - The user decides research methods, direction and experiment scope. You implement, debug and validate.
 - Ask before resolving ambiguity in math definitions, physical assumptions, model meaning, data processing or evaluation conventions.
