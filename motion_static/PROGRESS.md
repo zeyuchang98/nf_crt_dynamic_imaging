@@ -1,8 +1,72 @@
 # Motion and Intensity Separation: Current Progress
 
-Last updated: 2026-12-27.
+Last updated: 2026-12-28.
 
-## Current status (2026-11-18; 2D items from 2026-10-30)
+## Hand-off: where the 3D work stands (2026-12-28)
+
+Read this first when continuing in a new chat; the dated sections at the end hold the details.
+
+**Scope and data.** 3D only from 2026-12-27 (user). New DCE-MOBY data with truth on Vista:
+`$WORK/dce-mobyx-pipeline2` -> `/work/03453/villa13/vista/proj/dce-mobyx/pipeline2` (p0, p0_ref,
+disp, indicators; phases 35-38 regenerated and back in use since 2026-12-17). The user's plan
+is in Overleaf `zeyu_motionIntensityNF`, `2026_12_11_Plan_3D_Embedding.tex` (clone in
+`~/Documents/PhD/Presentations/motion-aware-nf/zeyu_motionIntensityNF`; Sections 1-7; a Section 8
+on anchors was added and removed again on 2026-12-27). Score definitions: METRICS.md 3.11.
+
+**The box run and its evaluations.** Run
+`results/dce_mobyx_box64_full_20261217_1220k_r3_s0_32node/` (job 1246669; box start (161, 93, 65),
+64^3, all 14,401 frames, R = 3, f(x, t) = J(x + d(x, t), t) with d(x, t0) = 0 at frame 0 only;
+`model.pt` is on Vista only). Scores use B = B_0 (epsilon 1e-6, 198,524 voxels), no artery points,
+and give nRMSE with RRMSE beside it, in percent (user's preference).
+
+| Evaluation (folder) | Job | Result |
+| --- | --- | --- |
+| Raw truth scores (`truth_scores/`) | 1262116 | E_fit 3.17% (RRMSE 2.45%); E_mot 96.4%; E_int 117% (91.3%); tumor-core curve 3.16%, tumor curve 142% |
+| Motion arrows (`motion_slices/`) | 1279597 | J's anatomy sits about 0.37-0.41 mm along the breathing direction from phase 0, at every checked frame including frame 0 |
+| Aligned scores (`aligned_scores/`) | 1281731/1281732 | one fixed per-voxel map g_bar (time mean of e): E_mot 25.6% (38.2% of u - u_bar), E_int 14.7% (11.5%), tumor curve 6.4%; the reference choice was 93% of the raw squared motion error |
+| Best rank of p_ref (`rank_check/`) | 1281982 | one gap after R = 3 (sigma_3/sigma_4 = 10.3); best rank-3 error 0.36% RRMSE (0.46% nRMSE); the one-phase data rule also gives 3 |
+
+**What the evidence says.** (1) The raw motion and intensity scores are dominated by the model's
+choice of reference: the anchor fixes d only at t0, J sits near the average breathing position
+(its uniform part within 0.046 mm of the true average u_bar) plus a 0.19 mm non-uniform warp.
+(2) J does not move measurably with the breathing (aligned E_int is the same at every breath
+position). (3) After alignment the motion error follows u - u_bar at 35-50% of it: the motion
+has roughly 50-65% of the true amplitude around the mean (interpretation). (4) Rank is not the
+cause of the remaining 14.7% aligned E_int (rank-3 bound 0.46%); its cause is untested.
+
+**User decisions (2026-12-27).** Align at evaluation first (done). Retraining with anchors at
+every phase-0 frame: set aside ("I don't like this multi anchor approach"). The user prefers to
+change the intensity rank or add a loss term; the rank check found R = 3 right.
+
+**Open, for the user to decide (nothing is implemented for training):**
+1. Fixing the reference in training. Proposed, not approved, plan not written: a zero
+   time-average motion loss, lambda |mean_t d(x, t)|^2, in place of the frame-0 anchor (needs no
+   breathing signal; makes the reference the average position). It changes the evaluation
+   convention: compare motion with u - u_bar and read J at X + u_bar (u_bar from the truth, not
+   fitted). Costs: one weight lambda, extra motion queries per step.
+2. R = 4 instead of 3: lowers the best tumor curves from about 3-4% to about 1%; pooled change
+   0.36% -> 0.22%.
+3. Why the motion amplitude is low after alignment (hypothesis: missed motion where the image is
+   flat). A check needs per-voxel motion-error sums: a rerun of the aligned scores' motion step
+   with one more output (about 2 min per task).
+4. The source of the 14.7% aligned E_int (alignment per voxel, edges, the 2.9% of voxels aligned
+   outside the box, network resolution).
+5. Per-frame raw E_mot at phases 50, 100, 150 (u about 1e-8 mm, so the ratio is meaningless): also
+   leave them out like phase 0?
+6. Stage D, the whole volume: artery points and the node count and wall time.
+
+**How to rerun the evaluations** (each module's docstring has the commands; all on Vista through
+Slurm, never on a login node): truth scores `experiments/vista/truth_scores.sbatch`
+(`evaluation/moby_truth_scores.py`, array of 8 + local `merge`); aligned scores
+`experiments/vista/aligned_scores.sbatch` (`evaluation/moby_aligned_scores.py`: `motion` array,
+then `aligned` array with `--dependency=afterok:ID`, then local `merge`; the motion partials,
+8 x 7.6 MB, are not in git); rank check and motion arrows through `experiments/vista/evaluate.sbatch`
+(`evaluation/moby_rank_check.py`, `evaluation/moby_motion_slices.py`). Vista: the user logs in
+(`ssh vista.tacc.utexas.edu`, shared ControlMaster socket); gh-dev allows 1 running job;
+Vista's sbatch prints a banner to stdout, so take the job id from "Submitted batch job"; do not
+pull on Vista while submitted jobs that read the code are pending.
+
+## Earlier status (2026-11-18; 2D items from 2026-10-30; for the 3D work see the hand-off above)
 
 Summary for continuing on another machine; details and links are in the dated sections
 at the end of this file.
@@ -140,7 +204,8 @@ at the end of this file.
   frame was discussed and set aside by the user. Aligned scores (jobs 1281731/1281732): E_mot
   96.4% -> 25.6% (38.2% of the motion around its mean), E_int 117% (91.3%) -> 14.7% (11.5%),
   tumor curve 142% -> 6.4%; the reference choice was 93% of the raw squared motion error (last
-  section). From 2026-12-27 all new tests are 3D only (user).
+  section). Best rank of p_ref (job 1281982): R = 3 confirmed (best rank-3 error 0.36%). From
+  2026-12-27 all new tests are 3D only (user). Current open decisions: the hand-off at the top.
 - **Open, to decide with the user:** more spatial compression
   for 3D (Umberto, 2026-10-25: e.g. hash-table size); the NF budget under protocol A;
   POUnet as a later baseline.
