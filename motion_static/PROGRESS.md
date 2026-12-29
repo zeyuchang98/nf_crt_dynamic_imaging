@@ -4704,3 +4704,9 @@ of the aligned scores and the time vectors of the rank check, so the work fits i
 one short job. Tests ([tests/test_moby_error_analysis.py](tests/test_moby_error_analysis.py), 9): every
 split on a case with a known answer; on the tiny run, 1 and 3 processes give the values of a direct
 whole-array computation (1e-4 relative) and the saved aligned scores. Full suite: 266 tests pass.
+
+Submitted 2026-12-28 from the Vista checkout at code ea91b2b (gh, one node per task): sums array
+1285815_[0-7] (30 min limit) and the dependent `maps` job 1285816 (20 min limit); output
+`results/dce_mobyx_box64_full_20261217_1220k_r3_s0_32node/error_analysis/`. Then copy
+`error_sums.npz` and run `moby_error_analysis --out OUT --center 35 27 33` locally. Do not pull on
+Vista before both have started.

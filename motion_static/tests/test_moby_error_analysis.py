@@ -239,6 +239,8 @@ class EndToEndTests(truth_tests.TruthFolder):
             self.assertAlmostEqual(sum(row["share_voxels"] for row in groups.values()), 1.0, places=9)
             self.assertAlmostEqual(sum(row["motion"]["share_error"]["value"] for row in groups.values()
                                        if "motion" in row), 1.0, places=9)
+        for name in ("error_analysis.json", "intensity_errors.png", "motion_errors.png", "error_maps.png"):
+            self.assertTrue((self.root / "three" / name).exists(), name)
         # Inputs of another model are refused.
         record = self.root / "rank" / "rank_check.json"
         record.write_text(record.read_text().replace(one["model_sha256"], "0" * 64))

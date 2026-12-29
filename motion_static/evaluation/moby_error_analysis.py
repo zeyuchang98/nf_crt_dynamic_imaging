@@ -2,7 +2,7 @@
 the user 2026-12-28). Local, no model and no data files: it reads OUT/error_sums.npz of
 evaluation/moby_error_sums.py (notation there).
 
-    python -m motion_static.evaluation.moby_error_analysis --out OUT
+    python -m motion_static.evaluation.moby_error_analysis --out OUT [--center X Y Z]
 
 Intensity residual for a fixed reference map g: D_g(X, t) = s J(X + g(X), t) - p_ref(X, t).
   0 reference map    D_gbar = T + F, F = s J(X + e_j) - p_ref (J read at the model's own position)
@@ -18,7 +18,7 @@ Intensity residual for a fixed reference map g: D_g(X, t) = s J(X + g(X), t) - p
   6 motion           model motion w = v - delta against v: |delta|^2 = (1 - a)^2 |v|^2 + |w - a v|^2 per
                      voxel with a = <w, v> / |v|^2; lag; direction; part repeated in every breath.
 
-Writes error_analysis.json and three figures. Intervals are 95% percentile intervals of a bootstrap
+Writes error_analysis.json, intensity_errors.png, motion_errors.png and error_maps.png. Intervals are 95% percentile intervals of a bootstrap
 over blocks of 8^3 voxels: spatial variation inside this one run, not between runs or seeds.
 """
 import argparse
@@ -351,6 +351,206 @@ def analyze(sums):
         motion=dict(all=motion_report(sums)))
 
 
+# ---------------------------------------------------------------------------------------
+# Figures
+# ---------------------------------------------------------------------------------------
+
+BLUE, ORANGE, AQUA, INK, MUTED = "#257de0", "#f47230", "#00b894", "#191919", "#666666"
+SEQUENTIAL = ("#ffffff", "#cce3fd", "#6aabf1", "#257de0", "#0e3d7e")
+
+
+def recessive(ax, axis=None):
+    ax.spines[["top", "right"]].set_visible(False)
+    ax.tick_params(labelsize=8, colors=MUTED)
+    if axis:
+        ax.grid(True, axis=axis, lw=0.4, color="#dddddd")
+        ax.set_axisbelow(True)
+
+
+def intervals(ax, positions, entries, color, label=None, scale=100, horizontal=False):
+    """Points with their 95% intervals."""
+    values = scale * np.array([entry["value"] for entry in entries])
+    low, high = scale * np.array([entry["ci95"] for entry in entries]).reshape(-1, 2).T
+    errors = np.maximum([values - low, high - values], 0)
+    style = dict(fmt="o", ms=6, color=color, lw=1.5, label=label)
+    if horizontal:
+        ax.errorbar(values, positions, xerr=errors, **style)
+    else:
+        ax.errorbar(positions, values, yerr=errors, **style)
+    return values
+
+
+def stacked(ax, y, parts, colors):
+    """One horizontal 100% bar with the share written in each part that has room."""
+    left = 0.0
+    for value, color in zip(parts, colors):
+        ax.barh(y, 100 * value, left=left, height=0.55, color=color, edgecolor="white", lw=1.5)
+        if value > 0.06:
+            ax.text(left + 50 * value, y, f"{100 * value:.0f}%", ha="center", va="center", fontsize=8, color=INK)
+        left += 100 * value
+
+
+def plot_intensity(path, sums, report):
+    from matplotlib.patches import Patch
+
+    from .plots import pyplot
+    figure, axes = pyplot(path.parent).subplots(2, 2, figsize=(12, 8), layout="constrained")
+    ax, maps, subspace = axes[0, 0], report["reference_map"], report["time_subspace"]
+    rows = [("J at X (raw)", maps["intensity_by_map"]["zero"]), ("J at X + g_c", maps["intensity_by_map"]["g_c"]),
+            ("J at X + g_bar", maps["intensity_by_map"]["g_bar"]), ("J at X + g_rest", maps["intensity_by_map"]["g_rest"]),
+            ("J at X + e_j (own position)", maps["intensity_at_own_position"]),
+            ("best maps, learned a_k(t)", subspace["learned_subspace"]), ("best rank 3 (SVD)", subspace["optimal_rank_3"])]
+    y = np.arange(len(rows))[::-1]
+    values = intervals(ax, y, [row["nrmse"] for _, row in rows], BLUE, horizontal=True)
+    for position, value in zip(y, values):
+        ax.annotate(f"{value:.3g}%", (value, position), xytext=(0, 8), textcoords="offset points", ha="center",
+                    fontsize=8, color=INK)
+    ax.set_xscale("log")
+    ax.set_yticks(y, [name for name, _ in rows])
+    ax.set_ylim(-0.6, len(rows) - 0.3)
+    ax.set_xlabel("nRMSE against p_ref over B, all frames (%)", fontsize=8)
+    ax.set_title("Intensity error by where J is read, and its time-subspace bounds", fontsize=10, loc="left")
+    recessive(ax, "x")
+
+    ax = axes[0, 1]
+    for k, name in enumerate(("g_bar", "g_rest")):
+        split, space = report["static_dynamic"][name], subspace["by_map"][name]
+        stacked(ax, 4 - 3 * k, [split[key]["value"] for key in ("share_static", "share_enhancement", "share_other")],
+                (BLUE, ORANGE, AQUA))
+        stacked(ax, 3 - 3 * k, [space["share_spatial_maps"]["value"], space["share_time_subspace"]["value"]],
+                ("#9dc8f7", MUTED))
+    ax.set_yticks([4, 3, 1, 0], ["g_bar: in time", "g_bar: by factor", "g_rest: in time", "g_rest: by factor"])
+    ax.set_xlabel("share of the squared intensity error (%)", fontsize=8)
+    ax.legend(handles=[Patch(color=c, label=l) for c, l in (
+        (BLUE, "static"), (ORANGE, "enhancement"), (AQUA, "other in time"), ("#9dc8f7", "spatial maps b_k"),
+        (MUTED, "time curves a_k"))], fontsize=8, frameon=False, ncol=5, loc="upper center", bbox_to_anchor=(0.45, -0.12))
+    ax.set_title("What the residual is made of", fontsize=10, loc="left")
+    recessive(ax)
+
+    ax = axes[1, 0]
+    names = list(report["regions"]["g_bar"])
+    x = np.arange(len(names))
+    ax.bar(x - 0.27, [100 * report["regions"]["g_bar"][n]["share_voxels"] for n in names], 0.25, color="#cccccc",
+           label="share of voxels (g_bar)")
+    for shift, name, color in ((0.0, "g_bar", BLUE), (0.27, "g_rest", ORANGE)):
+        entries = [report["regions"][name][n].get("intensity", {}).get(name, {}).get(
+            "share_error", dict(value=0.0, ci95=[0.0, 0.0])) for n in names]
+        shares = 100 * np.array([entry["value"] for entry in entries])
+        low, high = 100 * np.array([entry["ci95"] for entry in entries]).T
+        ax.bar(x + shift, shares, 0.25, color=color, label=f"share of squared error, {name}",
+               yerr=np.maximum([shares - low, high - shares], 0), error_kw=dict(lw=1, ecolor=INK))
+    ax.set_xticks(x, names)
+    ax.set_ylabel("%", fontsize=8)
+    ax.legend(fontsize=8, frameon=False)
+    ax.set_title("Where the intensity error is", fontsize=10, loc="left")
+    recessive(ax, "y")
+
+    ax, result = axes[1, 1], spectra(sums, "g_rest")
+    if result is not None:
+        keep = result["frequency"] > 0
+        total = result["energy"]["p_ref"].sum()
+        for key, label, color in (("p_ref", "p_ref", MUTED), ("sJ", "s J (X + g_rest)", BLUE), ("D", "residual D", ORANGE)):
+            ax.loglog(result["frequency"][keep], result["energy"][key][keep] / total, color=color, lw=0.9, label=label)
+        for harmonic in (1, 2, 3):
+            ax.axvline(harmonic * result["frequency"][result["breaths"]], color="#bbbbbb", lw=0.7, ls=":", zorder=0)
+        ax.legend(fontsize=8, frameon=False)
+    ax.set_xlabel("frequency (Hz); dotted: breathing at 0.4 Hz and two harmonics", fontsize=8)
+    ax.set_ylabel("energy / dynamic energy of p_ref", fontsize=8)
+    ax.set_title("Time spectra over B", fontsize=10, loc="left")
+    recessive(ax, "y")
+    figure.savefig(path, dpi=140)
+    pyplot(path.parent).close(figure)
+
+
+def plot_motion(path, sums, report):
+    from .plots import pyplot
+    figure, axes = pyplot(path.parent).subplots(2, 2, figsize=(12, 8), layout="constrained")
+    motion = report["motion"]["all"]
+    per_breath = sums.meta["frames_per_breath"]
+    ax = axes[0, 0]
+    v, w = sums["frame_v_mean"], sums["frame_v_mean"] - sums["frame_delta_mean"]
+    direction = np.linalg.svd(v, full_matrices=False)[2][0]
+    direction = direction * np.sign(direction[np.argmax(np.abs(direction))])
+    settled = sums["window"] >= sums.meta["settle_frames"]
+    position = sums["window"] % per_breath
+    for values, label, color in ((v @ direction, "true motion", MUTED), (w @ direction, "model motion", BLUE)):
+        curves = np.array([np.percentile(values[settled & (position == k)], [10, 50, 90]) for k in range(per_breath)])
+        ax.fill_between(np.arange(per_breath), curves[:, 0], curves[:, 2], color=color, alpha=0.2, lw=0)
+        ax.plot(curves[:, 1], color=color, lw=2, label=label)
+    ax.set_xlabel("frame of the breath (median and 10-90% over breaths)", fontsize=8)
+    ax.set_ylabel("mean over B, along the breath (mm)", fontsize=8)
+    ax.legend(fontsize=8, frameon=False)
+    ax.set_title("Mean motion around its time average", fontsize=10, loc="left")
+    recessive(ax, "y")
+
+    ax = axes[0, 1]
+    v2 = trace(sums["voxel_v_v"])
+    slope = (v2 - trace(sums["voxel_delta_v"])) / v2
+    ax.hist(np.clip(slope, -0.5, 2), bins=100, weights=100 * v2 / v2.sum(), color=BLUE)
+    ax.axvline(1, color=INK, lw=0.8)
+    ax.set_xlabel("slope of the model motion on the true motion, per voxel (1 = right amplitude)", fontsize=8)
+    ax.set_ylabel("% of true motion energy", fontsize=8)
+    ax.set_title(f"Pooled slope {motion['slope']['value']:.2f}, correlation {motion['correlation']['value']:.2f}; error: "
+                 f"{100 * motion['share_amplitude']['value']:.0f}% amplitude, "
+                 f"{100 * motion['share_uncorrelated']['value']:.0f}% uncorrelated", fontsize=10, loc="left")
+    recessive(ax, "y")
+
+    strata = {key: row for key, row in report["gradient"]["interior"].items() if "motion" in row}
+    x = np.arange(len(strata))
+    ax = axes[1, 0]
+    for shift, key, label, color in ((-0.1, "relative_error_along", "along the gradient", BLUE),
+                                     (0.1, "relative_error_across", "across the gradient", ORANGE)):
+        intervals(ax, x + shift, [row["motion"][key] for row in strata.values()], color, label)
+    ax.set_ylabel("|delta| / |v| (%)", fontsize=8)
+    ax.set_title("Motion error by image gradient, interior voxels", fontsize=10, loc="left")
+    ax = axes[1, 1]
+    for shift, key, color in ((-0.1, "g_bar", BLUE), (0.1, "g_rest", ORANGE)):
+        intervals(ax, x + shift, [row["intensity"][key]["rrmse"] for row in strata.values()], color, f"J at X + {key}")
+    ax.set_ylabel("RRMSE (%)", fontsize=8)
+    ax.set_title("Intensity error by image gradient, interior voxels", fontsize=10, loc="left")
+    for ax in axes[1]:
+        ax.set_xticks(x, list(strata))
+        ax.set_xlabel("percentile range of |grad mean p_ref| over B", fontsize=8)
+        ax.set_ylim(bottom=0)
+        if strata:
+            ax.legend(fontsize=8, frameon=False)
+        recessive(ax, "y")
+    figure.savefig(path, dpi=140)
+    pyplot(path.parent).close(figure)
+
+
+def plot_maps(path, sums, center=None):
+    """RMS errors over time on the yz and xy planes through `center` (default: the box center)."""
+    from matplotlib.colors import LinearSegmentedColormap
+
+    from .plots import pyplot
+    shape = sums.meta["region"]["box_shape"]
+    center = [n // 2 for n in shape] if center is None else center
+    level = sums["voxel_p"].mean() / sums.frames
+    rms = lambda squared: np.sqrt(np.maximum(squared, 0) / sums.frames)
+    fields = [("time mean of p_ref / mean over B", sums["voxel_p"] / sums.frames / level),
+              ("RMS intensity error, g_bar / mean p_ref", rms(sums.residual("g_bar")["squared"]) / level),
+              ("RMS intensity error, g_rest / mean p_ref", rms(sums.residual("g_rest")["squared"]) / level),
+              ("RMS motion error |delta| (mm)", rms(trace(sums["voxel_delta_delta"])))]
+    limits = [np.percentile(values, 99) for _, values in fields]
+    limits[1] = limits[2] = max(limits[1:3])  # one scale for the two maps
+    colors = LinearSegmentedColormap.from_list("sequential", SEQUENTIAL)
+    colors.set_bad("#eeeeee")
+    figure, axes = pyplot(path.parent).subplots(2, 4, figsize=(15, 7.5), layout="constrained")
+    for column, ((title, values), limit) in enumerate(zip(fields, limits)):
+        volume = np.full(shape, np.nan)
+        volume.reshape(-1)[sums["body"]] = values
+        for ax, plane, names in ((axes[0, column], volume[center[0]], "yz"), (axes[1, column], volume[:, :, center[2]], "xy")):
+            image = ax.imshow(plane.T, origin="lower", cmap=colors, vmin=0, vmax=limit, interpolation="nearest")
+            ax.set_xlabel(f"{names[0]} (voxels)", fontsize=8)
+            ax.set_ylabel(f"{names[1]} (voxels)", fontsize=8)
+            ax.tick_params(labelsize=7, colors=MUTED)
+        axes[0, column].set_title(title, fontsize=9, loc="left")
+        figure.colorbar(image, ax=axes[:, column], shrink=0.6, location="bottom").ax.tick_params(labelsize=7)
+    figure.savefig(path, dpi=140)
+    pyplot(path.parent).close(figure)
+
+
 def load_sums(out):
     with np.load(Path(out) / "error_sums.npz") as f:
         return ErrorSums({key: f[key] for key in f.files if key != "meta"}, json.loads(str(f["meta"])))
@@ -359,10 +559,15 @@ def load_sums(out):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--out", required=True, help="folder with error_sums.npz")
-    out = Path(parser.parse_args(argv).out)
+    parser.add_argument("--center", type=int, nargs=3, help="region voxel of the error maps' planes")
+    args = parser.parse_args(argv)
+    out = Path(args.out)
     sums = load_sums(out)
     report = analyze(sums)
     (out / "error_analysis.json").write_text(json.dumps(report, indent=2) + "\n")
+    plot_intensity(out / "intensity_errors.png", sums, report)
+    plot_motion(out / "motion_errors.png", sums, report)
+    plot_maps(out / "error_maps.png", sums, args.center)
     print(f"wrote {out / 'error_analysis.json'}", flush=True)
     return report
 
