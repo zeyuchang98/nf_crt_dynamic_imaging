@@ -480,6 +480,51 @@ Points $X+g(X)$ outside a box run's region are counted, not removed. Implemented
 $\sum_j e_j$ and $\sum_j u_{i(j)}$, then an aligned step, then a merge that also saves $\bar g$,
 $g_c$ and $\bar u$ in `alignment.npz`).
 
+### 3.12 Error analysis of a 3D run (diagnostics, not scores)
+
+Agreed with the user on 2026-12-28, to find the main error sources of a trained 3D run before the
+loss or the architecture changes. Everything uses the truth, so it applies to simulation only; the
+scores of Section 3.11 do not change. Notation of Section 3.11, with $B=B_0$, all scored frames
+$j$, $\delta_j=e_j-\bar g$ (motion error), $v_j=u_{i(j)}-\bar u$ (true motion around its mean),
+$w_j=v_j-\delta_j$ (model motion around its mean), and the intensity residual of a fixed map $g$
+$$D_g(X,t)=s\hat J(X+g(X),t)-p^{\mathrm{ref}}(X,t).$$
+Every share is a share of a squared error summed over $B$ and all frames.
+
+0. **Reference map.** $s\hat J(X+e_j(X),t_j)=s\hat f(X+u_{i(j)}(X),t_j)$, so
+   $D_{\bar g}=T+F$ with $F=s\hat J(X+e_j)-p^{\mathrm{ref}}$ and
+   $T=s\hat J(X+\bar g)-s\hat J(X+e_j)$; the shares of $T^2$, $F^2$ and $2TF$ add up to 1.
+   Beside $\bar g$, $E_{\mathrm{int}}$ is given for
+   $g_{\mathrm{rest}}(X)=$ the mean of $\hat d(X,t_j)$ over the frames of the phases at rest
+   (RMS $\lvert u\rvert$ over $B$ below $10^{-4}$ mm: phases 0, 50, 100, 150) from frame 200 on.
+   There $u=0$, so $e_j=\hat d$ and $X$ is a voxel center that the data observe.
+1. **Static and dynamic.** $\sum_jD^2=N\bar D^2+\sum_j(D-\bar D)^2$ per voxel; the second part is
+   split into the span of the top 3 time vectors of $p^{\mathrm{ref}}$ with their means removed
+   ("enhancement") and the rest. A pure spatial shift also gives an enhancement part, because the
+   contrast at an edge changes with time.
+2. **Regions**, disjoint, first match: $X+g(X)$ outside the box; fewer than 4 voxels from a box
+   face; at most 2 voxels from a voxel outside the body (distance on the whole volume); interior.
+3. **Gradient strata** of $\lvert\nabla\bar p^{\mathrm{ref}}\rvert$ (time mean, central differences,
+   divided by the mean of $p^{\mathrm{ref}}$ over $B$), at the percentiles 50, 75, 90, 95 and 99 of
+   $B$; $\delta$ and $v$ along and across $\nabla\bar p^{\mathrm{ref}}$; for $B$ and for the interior.
+4. **Time subspace.** With $A=(a_k(t_j))$ the learned time coefficients, $\Pi_A$ the projection onto
+   their span and $W_g=(b_k(X+g))$,
+   $\lVert D_g\rVert^2=\lVert P(I-\Pi_A)\rVert^2+\lVert sW_gA^\top-P\Pi_A\rVert^2$ exactly. The first
+   term does not depend on $g$ and is compared with the best rank-3 error of $P$.
+5. **Spectrum** of $p^{\mathrm{ref}}$, $s\hat J$ and $D$ over whole breaths after the first one (mean
+   removed, Hann window): below 0.2 Hz, at the breathing lines (0.4 Hz and harmonics, $\pm2$ bins),
+   and elsewhere; "line excess" is the line energy above the median of the bins beside it.
+   $p^{\mathrm{ref}}$ enters through its top 20 time vectors.
+6. **Motion.** Per voxel $a=\langle w,v\rangle/\lVert v\rVert^2$ and
+   $\lVert\delta\rVert^2=(1-a)^2\lVert v\rVert^2+\lVert w-av\rVert^2$ (amplitude, uncorrelated);
+   pooled slope and correlation; the part along the breathing direction (first eigenvector of
+   $\sum_jv_jv_j^\top$); the part repeated in every breath, $\sum_i\lvert\sum_{j\in i}\delta_j\rvert^2/N_i$
+   over the respiratory phases $i$; gain and time lag of $w$ against $v$ at 0.4 and 0.8 Hz.
+
+Intervals are 95% percentile intervals of 1,000 bootstrap draws over blocks of $8^3$ voxels. They
+show spatial variation inside one run, not variation between runs or seeds. Implemented in
+[evaluation/moby_error_sums.py](evaluation/moby_error_sums.py) (per-voxel sums, on Vista) and
+[evaluation/moby_error_analysis.py](evaluation/moby_error_analysis.py) (local).
+
 ## 4. Existing evaluation conventions to preserve
 
 - **Temporal domain:** midpoint experiments separately evaluate training-grid
@@ -566,6 +611,7 @@ version, not adoption of the proposed standardized metric protocol.
 | DCE-MOBY lesion activity curves and LAC RRMSE (Section 3.6) | [moby_lesion_curves.py](evaluation/moby_lesion_curves.py): `curves_for()`, `scores()` | Separate output folder: `lesion_curves.json` (`scores`, `ss_check`), `lesion_curves.npz`, `lesion_curves.png` |
 | 2D inverse runs: SSIM with both ranges, single-pixel curves, lesion LAC (Section 3.8) | [inverse_evaluate.py](evaluation/inverse_evaluate.py): `region_points()`, `render_frames()`, `evaluate_reconstruction()`, `lesion_curves()` | Separate output folder: `inverse_eval.json` (`points`, `runs.RUN.{rrmse, psnr_db, ssim, ssim_proxnf_convention, reconstruction_range, mean_per_frame_ssim, roi, point_curve_rrmse, lesion_lac_rrmse, check_against_saved_metrics}`), `inverse_eval.npz`, `point_curves.png`, `lesion_curves.png`, `per_frame_scores.png` |
 | 2D inverse runs: curve RRMSE over a time window (Section 3.9) | [inverse_window_curves.py](evaluation/inverse_window_curves.py): `window_scores()` | Next to the evaluation it reads: `PREFIX_scores.json` (`window_s`, `frames`, `whole_series`, `window`, `whole_series_check_max_difference`), `PREFIX_point_curves.png`, `PREFIX_lesion_curves.png` |
+| Error analysis of a 3D run (Section 3.12) | [moby_error_sums.py](evaluation/moby_error_sums.py): `motion_sums()`, `intensity_sums()`; [moby_error_analysis.py](evaluation/moby_error_analysis.py): `analyze()` | Folder `error_analysis/` of the run: `error_analysis.json`; `error_sums.npz` (not in git) |
 | 2D inverse runs: one pixel per artery segment (Section 3.10) | [inverse_artery_points.py](evaluation/inverse_artery_points.py): `artery_segment_points()`, `name_by_depth()` | `PREFIX.json` (`points`, `curve_rrmse`, `window_curve_rrmse`, `check`), `PREFIX.npz`, `PREFIX_curves.png` |
 | DCE-MOBY reference intensity at reference-configuration frames (Section 3.7) | [moby_reference_intensity.py](evaluation/moby_reference_intensity.py): `configuration_deviation()`, `reference_frames()`, `reference_intensity_scores()` | Separate output folder: `reference_intensity.json` (`qualifying_phases`, `frames`, `scores.RUN.{full_grid,roi}`; `rrmse`, `psnr_db`, `ssim_mean_of_frames`, per-frame lists) |
 

@@ -5,6 +5,7 @@ Last updated: 2026-12-28.
 ## Hand-off: where the 3D work stands (2026-12-28)
 
 Read this first when continuing in a new chat; the dated sections at the end hold the details.
+In progress since 2026-12-28: the error analysis of the box run (last section; METRICS.md 3.12).
 
 **Scope and data.** 3D only from 2026-12-27 (user). New DCE-MOBY data with truth on Vista:
 `$WORK/dce-mobyx-pipeline2` -> `/work/03453/villa13/vista/proj/dce-mobyx/pipeline2` (p0, p0_ref,
@@ -30,8 +31,9 @@ and give nRMSE with RRMSE beside it, in percent (user's preference).
 choice of reference: the anchor fixes d only at t0, J sits near the average breathing position
 (its uniform part within 0.046 mm of the true average u_bar) plus a 0.19 mm non-uniform warp.
 (2) J does not move measurably with the breathing (aligned E_int is the same at every breath
-position). (3) After alignment the motion error follows u - u_bar at 35-50% of it: the motion
-has roughly 50-65% of the true amplitude around the mean (interpretation). (4) Rank is not the
+position). (3) After alignment the motion error follows u - u_bar at 35-50% of it. The
+earlier reading "50-65% of the true amplitude" is withdrawn (2026-12-28): it took all of this error
+for amplitude loss; three saved planes give a slope of 0.82. (4) Rank is not the
 cause of the remaining 14.7% aligned E_int (rank-3 bound 0.46%); its cause is untested.
 
 **User decisions (2026-12-27).** Align at evaluation first (done). Retraining with anchors at
@@ -4674,3 +4676,31 @@ Interpretation:
   against 2.95%; aligned tumor curve 4.94% with g_c against 4.30%). R = 4 would lower that bound
   to about 1%, at the cost of a component 10 times weaker than the third.
 
+## Error analysis of the new box run (2026-12-28): code ready, run on Vista to do
+
+Asked by the user (2026-12-28): before the architecture or the loss changes, find the main error
+sources of the trained box run from the existing model (static and dynamic intensity residual,
+boundary and out-of-box parts, errors by image gradient, time subspace against the best rank 3,
+breathing in the intensity residual, motion amplitude, correlation and direction). The user approved
+the design with one added test (reference map: J read at the model's own position X + e_j, and a
+map g_rest from the phases without motion). Definitions: METRICS.md 3.12. The scores of 3.11 do not
+change; no training.
+
+Checks on saved local files before the design (scratch, not kept):
+- At phases 0, 50, 100 and 150 u = 0, so p = p_ref and E_fit is E_int with J read at X + e_j(X):
+  1.46% nRMSE there (median), against 14.8% through g_bar. So at least 81% of the squared aligned
+  E_int at these frames comes from reading J at g_bar (triangle inequality).
+- The respiratory phase explains 98% of the variance of the per-frame |e - g_bar|^2; the position in
+  a cell of the finest motion time level does not matter (relative error 37.8-38.6%).
+- Three saved planes, frames 2010, 2025, 2040 and 2050: slope of the model motion on the true motion
+  0.82, correlation 0.96. This corrects the earlier "50-65% of the true amplitude", which took all
+  of the 38% motion error for amplitude loss.
+
+Code: [evaluation/moby_error_sums.py](evaluation/moby_error_sums.py) (steps `sums`, one read of every
+p_ref frame per process group, and `maps`, which adds the partials and samples the spatial bases),
+[evaluation/moby_error_analysis.py](evaluation/moby_error_analysis.py) (local, from the sums only) and
+[experiments/vista/error_sums.sbatch](experiments/vista/error_sums.sbatch). It reuses g_bar and u_bar
+of the aligned scores and the time vectors of the rank check, so the work fits in one job array and
+one short job. Tests ([tests/test_moby_error_analysis.py](tests/test_moby_error_analysis.py), 9): every
+split on a case with a known answer; on the tiny run, 1 and 3 processes give the values of a direct
+whole-array computation (1e-4 relative) and the saved aligned scores. Full suite: 266 tests pass.
