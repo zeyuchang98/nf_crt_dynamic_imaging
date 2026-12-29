@@ -1,0 +1,53 @@
+
+Lmod is automatically replacing "nvidia/24.7" with "gcc/15.1.0".
+
+
+Due to MODULEPATH changes, the following have been reloaded:
+  1) openmpi/5.0.5
+
+The following have been reloaded with a version change:
+  1) nvpl/24.7 => nvpl/26.9
+
+code commit: 61129f3da51625bf4a889883ee0b2ac7dfc5e511; BLAS threads: 72; torch threads: 16
+frame 50 (phase 50, t -33.50 s)
+frame 1000 (phase 0, t 14.00 s)
+frame 1200 (phase 0, t 24.00 s)
+frame 1400 (phase 0, t 34.00 s)
+frame 1800 (phase 0, t 54.00 s)
+frame 2750 (phase 150, t 101.50 s)
+frame 2755 (phase 155, t 101.75 s)
+frame 2760 (phase 160, t 102.00 s)
+frame 2765 (phase 165, t 102.25 s)
+frame 2770 (phase 170, t 102.50 s)
+frame 2775 (phase 175, t 102.75 s)
+frame 2780 (phase 180, t 103.00 s)
+frame 2785 (phase 185, t 103.25 s)
+frame 2790 (phase 190, t 103.50 s)
+frame 2795 (phase 195, t 103.75 s)
+frame 4000 (phase 0, t 164.00 s)
+frame 8000 (phase 0, t 364.00 s)
+frame 14400 (phase 0, t 684.00 s)
+wrote motion_static/results/dce_mobyx_box64_full_20261217_1220k_r3_s0_32node/volume_view/volumes.npz
+	Command being timed: "/work/11803/zc7665/vista/envs/nf-crt/bin/python -m motion_static.evaluation.moby_volume_view extract --run motion_static/results/dce_mobyx_box64_full_20261217_1220k_r3_s0_32node --out motion_static/results/dce_mobyx_box64_full_20261217_1220k_r3_s0_32node/volume_view --epsilon 1e-6 --sums motion_static/results/dce_mobyx_box64_full_20261217_1220k_r3_s0_32node/error_analysis/error_sums.npz --device cuda --frames 50 1000 1200 1400 1800 2750 2755 2760 2765 2770 2775 2780 2785 2790 2795 4000 8000 14400"
+	User time (seconds): 91.71
+	System time (seconds): 1.30
+	Percent of CPU this job got: 133%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 1:09.82
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 1601600
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 3043
+	Minor (reclaiming a frame) page faults: 29268
+	Voluntary context switches: 22404
+	Involuntary context switches: 2761
+	Swaps: 0
+	File system inputs: 2299320
+	File system outputs: 150784
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 65536
+	Exit status: 0

@@ -26,6 +26,7 @@ and give nRMSE with RRMSE beside it, in percent (user's preference).
 | Motion arrows (`motion_slices/`) | 1279597 | J's anatomy sits about 0.37-0.41 mm along the breathing direction from phase 0, at every checked frame including frame 0 |
 | Aligned scores (`aligned_scores/`) | 1281731/1281732 | one fixed per-voxel map g_bar (time mean of e): E_mot 25.6% (38.2% of u - u_bar), E_int 14.7% (11.5%), tumor curve 6.4%; the reference choice was 93% of the raw squared motion error |
 | Error analysis (`error_analysis/`) | 1285815/1285816 | J read through g_rest (map from the phases at rest): E_int 1.81%; motion slope 0.75, correlation 0.93, error 90% per-voxel amplitude, largest in flat tissue |
+| 3D page, truth against model (`volume_view/volume_view.html`) | 1285982 | image, intensity (through g_rest) and motion; one breath and the contrast over time |
 | Best rank of p_ref (`rank_check/`) | 1281982 | one gap after R = 3 (sigma_3/sigma_4 = 10.3); best rank-3 error 0.36% RRMSE (0.46% nRMSE); the one-phase data rule also gives 3 |
 
 **What the evidence says.** (1) The raw motion and intensity scores are dominated by the model's
@@ -4751,3 +4752,21 @@ target is the motion amplitude in flat tissue, where the image fit does not cons
 to a prior on the motion (for example spatial smoothness), not to a change of J. The proposed zero
 time-average loss fixes the reference only; it does not address this amplitude error. The box face is
 a second, smaller source for the motion.
+
+## 3D page: truth against model (2026-12-28)
+
+Asked by the user: a 3D comparison of truth and prediction for the image, the motion and the
+intensity. [evaluation/moby_volume_view.py](evaluation/moby_volume_view.py) reads the model and the
+data on Vista (`extract`, job 1285982, gh, 1 min 10 s, exit 0) and builds one self-contained page
+locally (`html`, template `moby_volume_view_template.html`; needs a browser with WebGL 2, no network):
+[volume_view/volume_view.html](results/dce_mobyx_box64_full_20261217_1220k_r3_s0_32node/volume_view/volume_view.html)
+(8.8 MB). Rows image, intensity, motion; columns truth, model, difference; the nine views rotate
+together. "One breath": frames 2750-2795 in steps of 5. "Contrast over time": nine frames at the phase at
+rest, from frame 50 to 14400. The intensity is read through g_rest (METRICS.md 3.12), the motion is shown
+around its time mean and does not depend on that map. `volumes.npz` (77 MB) is not in git.
+
+Checked: at all 18 frames the image error, the motion error and the g_bar intensity error computed from
+the extracted volumes equal the saved per-frame scores to 5 digits; both modes, rotation, cut-away and
+playback work in the browser. Display choices only: truth and model share one gray range (99.9th
+percentile); image and intensity differences are absolute and drawn 25 times brighter by default;
+arrows show 412 of the 198,524 voxels.

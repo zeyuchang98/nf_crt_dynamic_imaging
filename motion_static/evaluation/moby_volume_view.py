@@ -121,7 +121,9 @@ def build_page(args):
                                         info["motion_relative_error"]]))
     about = (f"Run {Path(meta['run']).name}. Image and intensity are maximum-intensity projections; truth and model share one "
              f"gray range. The intensity is read through the fixed map {args.map}, because the model chooses its own reference "
-             f"position. Arrows show {int(drawn.sum())} of {len(body)} voxels. Drag to rotate, scroll to zoom.")
+             f"position. The third column shows absolute differences for image and intensity, brighter by the difference gain, "
+             f"and difference vectors for the motion. Arrows show {int(drawn.sum())} of {len(body)} voxels. "
+             f"Drag to rotate, scroll to zoom.")
     page = dict(about=about, shape=list(shape), spacing_mm=meta["spacing_mm"], display_max=display_max,
                 difference_max=difference_max, sets=sets, frames=frames, volumes=packed(volumes),
                 arrow_base=packed(base.astype(np.float32)),
