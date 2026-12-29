@@ -7,7 +7,7 @@ import numpy as np
 
 from motion_static.evaluation import (moby_aligned_scores as aligned, moby_error_analysis as analysis,
                                       moby_error_sums as sums_module, moby_rank_check as rank_check,
-                                      moby_truth_scores as scores)
+                                      moby_truth_scores as scores, moby_volume_view as volume_view)
 from motion_static.tests import test_moby_truth as truth_tests  # module access: its tests are not collected here
 
 
@@ -241,6 +241,20 @@ class EndToEndTests(truth_tests.TruthFolder):
                                        if "motion" in row), 1.0, places=9)
         for name in ("error_analysis.json", "intensity_errors.png", "motion_errors.png", "error_maps.png"):
             self.assertTrue((self.root / "three" / name).exists(), name)
+        # The 3D view's volumes (moby_volume_view.py) are the same model and truth, frame by frame.
+        volume_view.main(["extract", "--run", str(run), "--out", str(self.root / "view"), "--epsilon", str(self.epsilon),
+                          "--sums", str(self.root / "one" / "error_sums.npz"), "--frames", "3", "8"])
+        with np.load(self.root / "view" / "volumes.npz") as f:
+            rows = np.flatnonzero(np.isin(body, np.ravel_multi_index(f["arrows"].T, inputs["p0"].shape)))
+            for k, j in enumerate((3, 8)):
+                self.assertTrue(np.array_equal(f["p_ref"][k][body], P[j].astype(np.float32)))
+                self.assertTrue(np.allclose(f["J_g_rest"][k][body], (D["g_rest"] + P)[j], atol=1e-5))
+                self.assertTrue(np.allclose(f["v"][k], v[j][rows], atol=1e-5))
+                self.assertTrue(np.allclose(f["w"][k], w[j][rows], atol=1e-5))
+        frames = volume_view.main(["html", "--out", str(self.root / "view"), "--breath", "3", "--series", "3", "8",
+                                   "--map", "g_rest"])
+        self.assertAlmostEqual(frames[1]["error"][1], norm(D["g_rest"][8]) / norm(P[8] - P[8].mean()), places=4)
+        self.assertAlmostEqual(frames[1]["error"][2], norm(delta[8]) / norm(v[8]), places=4)
         # Inputs of another model are refused.
         record = self.root / "rank" / "rank_check.json"
         record.write_text(record.read_text().replace(one["model_sha256"], "0" * 64))

@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D truth and model comparison</title>
+<style>
+  :root { color-scheme: dark; --bg: #101214; --panel: #000; --ink: #efefef; --muted: #a3a7ab; --line: #33383d;
+          --truth: #d8dbde; --model: #338ced; --difference: #e76624; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.4 system-ui, sans-serif; }
+  main { max-width: 1180px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  p { margin: 0 0 12px; color: var(--muted); max-width: 90ch; }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; padding: 10px 12px; margin-bottom: 10px;
+              border: 1px solid var(--line); border-radius: 8px; }
+  .controls label { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
+  .controls output { color: var(--ink); font-variant-numeric: tabular-nums; min-width: 4ch; }
+  button { font: inherit; color: var(--ink); background: #1c2024; border: 1px solid var(--line); border-radius: 6px;
+           padding: 5px 12px; cursor: pointer; }
+  button[aria-pressed="true"] { border-color: var(--model); background: #17293d; }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--model); outline-offset: 2px; }
+  input[type=range] { accent-color: var(--model); }
+  #time { width: 240px; }
+  #clock { min-width: 27ch; }
+  .heads, .row { display: grid; grid-template-columns: 92px repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .heads { font-weight: 600; margin-bottom: 6px; }
+  .heads span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px;
+                        background: var(--c); }
+  #stage { position: relative; touch-action: none; cursor: grab; }
+  #stage:active { cursor: grabbing; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #text { pointer-events: none; }
+  .row { margin-bottom: 8px; }
+  .row > div:first-child { align-self: center; font-weight: 600; }
+  .row small { display: block; font-weight: 400; color: var(--muted); }
+  .cell { aspect-ratio: 1; border: 1px solid var(--line); border-radius: 6px; }
+  #message { color: var(--difference); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Truth and model in 3D: image, intensity, motion</h1>
+  <p id="about"></p>
+  <div class="controls">
+    <span role="group" aria-label="Frames shown">
+      <button id="breath" aria-pressed="true">One breath</button>
+      <button id="series" aria-pressed="false">Contrast over time</button>
+    </span>
+    <button id="play">Play</button>
+    <label>Time <input id="time" type="range" min="0" step="1" value="0"></label>
+    <output id="clock"></output>
+  </div>
+  <div class="controls">
+    <label>Brightness <input id="gain" type="range" min="0.5" max="6" step="0.1" value="1"><output></output></label>
+    <label>Difference gain <input id="dgain" type="range" min="1" max="20" step="0.5" value="5"><output></output></label>
+    <label>Arrow length <input id="arrow" type="range" min="1" max="6" step="0.5" value="3"><output></output></label>
+    <label>Cut away along x <input id="cut" type="range" min="0" max="0.95" step="0.01" value="0"><output></output></label>
+    <button id="reset">Reset view</button>
+  </div>
+  <div id="message" role="status">Loading volumes...</div>
+  <div class="heads"><div></div><span style="--c: var(--truth)">Truth</span><span style="--c: var(--model)">Model</span>
+    <span style="--c: var(--difference)">Model minus truth</span></div>
+  <div id="stage">
+    <canvas id="gl"></canvas><canvas id="text"></canvas>
+    <div class="row"><div>Image<small>p and s f, fixed voxels</small></div><div class="cell"></div><div class="cell"></div><div class="cell"></div></div>
+    <div class="row"><div>Intensity<small>without motion: p_ref and s J</small></div><div class="cell"></div><div class="cell"></div><div class="cell"></div></div>
+    <div class="row"><div>Motion<small>around its time mean</small></div><div class="cell"></div><div class="cell"></div><div class="cell"></div></div>
+  </div>
+</main>
+<script id="data" type="application/json">/*DATA*/</script>
+<script>
+"use strict";
+const data = JSON.parse(document.getElementById("data").textContent);
+const $ = id => document.getElementById(id);
+const canvas = $("gl"), stage = $("stage"), cells = [...document.querySelectorAll(".cell")];
+const gl = canvas.getContext("webgl2", { antialias: true, alpha: true, premultipliedAlpha: true });
+const text = $("text").getContext("2d");
+const HOME = { azimuth: 25, elevation: 18, zoom: 1 };
+const view = { ...HOME, set: "breath", k: 0 };
+const [NX, NY, NZ] = data.shape;
+const half = data.shape.map(n => n / Math.max(NX, NY, NZ));  // box half sides in view units
+const mmToView = 2 / (Math.max(NX, NY, NZ) * data.spacing_mm);
+
+async function unpack(base64) {
+  const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
+  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
+function program(vertex, fragment) {
+  const p = gl.createProgram();
+  for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]]) {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, "#version 300 es\nprecision highp float; precision highp sampler3D;\n" + source);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    gl.attachShader(p, s);
+  }
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  const uniforms = {};
+  for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) {
+    const name = gl.getActiveUniform(p, i).name;
+    uniforms[name] = gl.getUniformLocation(p, name);
+  }
+  return { p, uniforms };
+}
+
+// Orthographic camera from azimuth (from +x toward +y) and elevation; z is up.
+function camera() {
+  const a = view.azimuth * Math.PI / 180, e = view.elevation * Math.PI / 180;
+  return { right: [-Math.sin(a), Math.cos(a), 0],
+           up: [-Math.sin(e) * Math.cos(a), -Math.sin(e) * Math.sin(a), Math.cos(e)],
+           toward: [Math.cos(e) * Math.cos(a), Math.cos(e) * Math.sin(a), Math.sin(e)], size: 1.75 / view.zoom };
+}
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+
+let volumeProgram, arrowProgram, lineProgram, quad, arrowMesh, arrowCount, box, textures = [], volumes, arrows;
+
+function setup() {
+  // Brightest value along each ray (maximum intensity projection), cut at x > limit.
+  volumeProgram = program(`in vec2 at; out vec2 s; void main() { s = at; gl_Position = vec4(at, 0., 1.); }`,
+    `in vec2 s; out vec4 color; uniform sampler3D volume; uniform vec3 right, up, toward, halfSize, tint; uniform float size, gain, cut;
+     void main() {
+       vec3 origin = (right * s.x + up * s.y) * size, high = halfSize;
+       high.x -= 2. * halfSize.x * cut;
+       vec3 step3 = -toward + vec3(1e-6), a = (-halfSize - origin) / step3, b = (high - origin) / step3;
+       vec3 low3 = min(a, b), high3 = max(a, b);
+       float t0 = max(max(low3.x, low3.y), low3.z), t1 = min(min(high3.x, high3.y), high3.z), best = 0.;
+       if (t1 <= t0) { color = vec4(0.); return; }
+       for (int i = 0; i < 160; i++) {
+         vec3 q = origin + step3 * mix(t0, t1, (float(i) + .5) / 160.);
+         best = max(best, texture(volume, ((q / halfSize + 1.) * .5).zyx).r);
+       }
+       float g = min(best * gain, 1.);
+       color = vec4(tint * g + (1. - tint) * max(g * 2. - 1., 0.) * .35, 1.);
+     }`);
+  arrowProgram = program(`in vec3 at, normal, base, vector; out float light; uniform vec3 right, up, toward; uniform float size, scale, limit;
+     void main() {
+       float len = length(vector) * scale;
+       vec3 d = len > 0. ? normalize(vector) : vec3(0., 0., 1.);
+       vec3 side = normalize(cross(d, abs(d.x) < .9 ? vec3(1., 0., 0.) : vec3(0., 1., 0.))), other = cross(d, side);
+       // The head keeps its size and shrinks only when the arrow is shorter than it.
+       float head = min(.075, len), along = at.z < 0. ? 0. : (at.z < .5 ? max(len - head, 0.) : len);
+       float width = min(1., len / .075);
+       vec3 q = base + (side * at.x + other * at.y) * width + d * along;
+       vec3 n = side * normal.x + other * normal.y + d * normal.z;
+       light = .55 + .45 * max(dot(n, normalize(toward + .5 * up)), 0.);
+       gl_Position = base.x > limit ? vec4(2., 2., 2., 1.) : vec4(dot(q, right) / size, dot(q, up) / size, -dot(q, toward) / 4., 1.);
+     }`, `in float light; out vec4 color; uniform vec3 tint; void main() { color = vec4(tint * light, 1.); }`);
+  lineProgram = program(`in vec3 at; uniform vec3 right, up, toward; uniform float size;
+     void main() { gl_Position = vec4(dot(at, right) / size, dot(at, up) / size, -dot(at, toward) / 4., 1.); }`,
+    `out vec4 color; void main() { color = vec4(.38, .41, .44, 1.); }`);
+
+  quad = gl.createVertexArray(); gl.bindVertexArray(quad);
+  attribute(volumeProgram, "at", new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), 2);
+  // One arrow: shaft (at.z = -1 start, 0 end of the shaft) and a cone (0 base, 1 tip), 8 sides.
+  const at = [], normal = [], sides = 8, shaft = .011, cone = .034;
+  for (let i = 0; i < sides; i++) {
+    const [a, b] = [i, i + 1].map(j => 2 * Math.PI * j / sides), [ca, sa, cb, sb] = [Math.cos(a), Math.sin(a), Math.cos(b), Math.sin(b)];
+    const push = (x, y, z, nx, ny, nz) => { at.push(x, y, z); normal.push(nx, ny, nz); };
+    for (const [c, s, z] of [[ca, sa, -1], [cb, sb, -1], [cb, sb, 0], [ca, sa, -1], [cb, sb, 0], [ca, sa, 0]]) push(c * shaft, s * shaft, z, c, s, 0);
+    push(ca * cone, sa * cone, 0, ca, sa, .3); push(cb * cone, sb * cone, 0, cb, sb, .3); push(0, 0, 1, (ca + cb) / 2, (sa + sb) / 2, .3);
+  }
+  arrowMesh = gl.createVertexArray(); gl.bindVertexArray(arrowMesh); arrowCount = at.length / 3;
+  attribute(arrowProgram, "at", new Float32Array(at), 3);
+  attribute(arrowProgram, "normal", new Float32Array(normal), 3);
+  const n = arrows.base.length / 3;
+  attribute(arrowProgram, "base", arrows.base, 3, 1);
+  arrows.buffer = attribute(arrowProgram, "vector", new Float32Array(3 * n), 3, 1);
+  arrows.n = n;
+  box = gl.createVertexArray(); gl.bindVertexArray(box);
+  const corner = i => [0, 1, 2].map(k => (i >> k & 1 ? 1 : -1) * half[k]), edges = [];
+  for (let i = 0; i < 8; i++) for (let k = 0; k < 3; k++) if (!(i >> k & 1)) edges.push(...corner(i), ...corner(i | 1 << k));
+  attribute(lineProgram, "at", new Float32Array(edges), 3);
+  gl.bindVertexArray(null);
+
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+  for (let i = 0; i < 6; i++) {
+    const texture = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_3D, texture);
+    gl.texStorage3D(gl.TEXTURE_3D, 1, gl.R8, NZ, NY, NX);  // stored (x, y, z), z fastest
+    for (const p of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_3D, p, gl.LINEAR);
+    for (const p of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T, gl.TEXTURE_WRAP_R]) gl.texParameteri(gl.TEXTURE_3D, p, gl.CLAMP_TO_EDGE);
+    textures.push(texture);
+  }
+}
+
+function attribute(target, name, values, size, divisor = 0) {
+  const buffer = gl.createBuffer(), at = gl.getAttribLocation(target.p, name);
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+  gl.bufferData(gl.ARRAY_BUFFER, values, divisor ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(at);
+  gl.vertexAttribPointer(at, size, gl.FLOAT, false, 0, 0);
+  gl.vertexAttribDivisor(at, divisor);
+  return buffer;
+}
+
+let loaded = -1;
+function load(frame) {  // copy one frame's six volumes to the GPU
+  if (loaded === frame) return;
+  const size = NX * NY * NZ;
+  textures.forEach((texture, i) => {
+    gl.bindTexture(gl.TEXTURE_3D, texture);
+    const start = (frame * 6 + i) * size;
+    gl.texSubImage3D(gl.TEXTURE_3D, 0, 0, 0, 0, NZ, NY, NX, gl.RED, gl.UNSIGNED_BYTE, volumes.subarray(start, start + size));
+  });
+  loaded = frame;
+}
+
+const COLORS = { truth: [.85, .86, .87], model: [.2, .55, .93], difference: [.91, .4, .14], white: [1, 1, 1] };
+let pending = false;
+function redraw() { if (!pending) { pending = true; requestAnimationFrame(() => { pending = false; draw(); }); } }
+
+function draw() {
+  const ratio = Math.min(window.devicePixelRatio || 1, 2), size = stage.getBoundingClientRect();
+  for (const c of [canvas, $("text")]) {
+    const [w, h] = [Math.round(size.width * ratio), Math.round(size.height * ratio)];
+    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  }
+  const frame = data.sets[view.set][view.k], info = data.frames[frame], cam = camera();
+  load(frame);
+  gl.disable(gl.SCISSOR_TEST); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.SCISSOR_TEST);
+  text.setTransform(ratio, 0, 0, ratio, 0, 0); text.clearRect(0, 0, size.width, size.height);
+  const cut = +$("cut").value, limit = half[0] * (1 - 2 * cut);
+  const common = target => {
+    gl.useProgram(target.p);
+    for (const key of ["right", "up", "toward"]) if (target.uniforms[key]) gl.uniform3fv(target.uniforms[key], cam[key]);
+    gl.uniform1f(target.uniforms.size, cam.size);
+  };
+  const volume = (index, tint, gain) => {
+    common(volumeProgram);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_3D, textures[index]);
+    gl.uniform1i(volumeProgram.uniforms.volume, 0); gl.uniform3fv(volumeProgram.uniforms.halfSize, half);
+    gl.uniform3fv(volumeProgram.uniforms.tint, tint); gl.uniform1f(volumeProgram.uniforms.gain, gain);
+    gl.uniform1f(volumeProgram.uniforms.cut, cut);
+    gl.bindVertexArray(quad); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  };
+  cells.forEach((cell, i) => {
+    const r = cell.getBoundingClientRect(), row = Math.floor(i / 3), column = i % 3;
+    const x = r.left - size.left, y = r.top - size.top;
+    const area = [x * ratio, (size.height - y - r.height) * ratio, r.width * ratio, r.height * ratio].map(Math.round);
+    gl.viewport(...area); gl.scissor(...area);
+    gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.disable(gl.DEPTH_TEST);
+    const gain = +$("gain").value;
+    if (row < 2) {
+      // The stored difference uses its own range (difference_max); bring it to the image range times the gain.
+      if (column < 2) volume(3 * row + column, COLORS.white, gain);
+      else volume(3 * row + 2, COLORS.difference, +$("dgain").value * data.difference_max / data.display_max);
+    } else volume(3, COLORS.white, .3 * gain);  // the anatomy, faint, behind the arrows
+    common(lineProgram); gl.bindVertexArray(box); gl.drawArrays(gl.LINES, 0, 24);
+    if (row === 2) {
+      gl.enable(gl.DEPTH_TEST);
+      const start = (frame * 3 + column) * arrows.n * 3;
+      gl.bindBuffer(gl.ARRAY_BUFFER, arrows.buffer);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, arrows.vectors.subarray(start, start + arrows.n * 3));
+      common(arrowProgram);
+      gl.uniform1f(arrowProgram.uniforms.scale, +$("arrow").value * mmToView);
+      gl.uniform1f(arrowProgram.uniforms.limit, limit);
+      gl.uniform3fv(arrowProgram.uniforms.tint, [COLORS.truth, COLORS.model, COLORS.difference][column]);
+      gl.bindVertexArray(arrowMesh); gl.drawArraysInstanced(gl.TRIANGLES, 0, arrowCount, arrows.n);
+    }
+    label(x, y, r.width, r.height, row, column, info, cam);
+  });
+  $("clock").textContent = `t = ${info.time.toFixed(2)} s, frame ${info.frame}, breath ${((info.frame % 50) / 50 * 100).toFixed(0)}%`;
+  for (const id of ["gain", "dgain", "arrow"]) $(id).nextElementSibling.textContent = `${(+$(id).value).toFixed(1)}x`;
+  $("cut").nextElementSibling.textContent = `${Math.round(100 * cut)}%`;
+}
+
+function label(x, y, w, h, row, column, info, cam) {
+  text.font = "12px system-ui, sans-serif"; text.fillStyle = "#efefef"; text.textAlign = "right";
+  if (column === 2) text.fillText(["nRMSE ", "nRMSE ", "relative error "][row] + (100 * info.error[row]).toFixed(1) + "%", x + w - 10, y + h - 8);
+  text.fillStyle = "#a3a7ab"; text.textAlign = "center";
+  // Axis letters at the ends of the three edges that leave the corner (-, -, -).
+  [["x", [1.13, -1, -1]], ["y", [-1, 1.13, -1]], ["z", [-1, -1, 1.13]]].forEach(([name, at]) => {
+    const q = at.map((v, k) => v * half[k]);
+    text.fillText(name, x + w / 2 * (1 + dot(q, cam.right) / cam.size), y + h / 2 * (1 - dot(q, cam.up) / cam.size) + 4);
+  });
+  if (row === 2 && column < 2) {  // length scale of the arrows
+    const length = .2 * (+$("arrow").value) * mmToView / cam.size * w / 2;
+    text.strokeStyle = "#efefef"; text.lineWidth = 2; text.beginPath();
+    text.moveTo(x + 10, y + h - 12); text.lineTo(x + 10 + length, y + h - 12); text.stroke();
+    text.fillStyle = "#efefef"; text.textAlign = "left"; text.fillText("0.2 mm of motion", x + 16 + length, y + h - 8);
+  }
+}
+
+let timer = null;
+function show(set, k) {
+  view.set = set; view.k = k;
+  const n = data.sets[set].length;
+  $("time").max = n - 1; $("time").value = k;
+  for (const name of ["breath", "series"]) $(name).setAttribute("aria-pressed", String(name === set));
+  redraw();
+}
+function play(on) {
+  clearInterval(timer);
+  timer = on ? setInterval(() => show(view.set, (view.k + 1) % data.sets[view.set].length), view.set === "breath" ? 250 : 700) : null;
+  $("play").textContent = on ? "Pause" : "Play";
+}
+
+function connect() {
+  for (const name of ["breath", "series"]) $(name).onclick = () => { const on = !!timer; show(name, 0); play(on); };
+  $("play").onclick = () => play(!timer);
+  $("time").oninput = () => { play(false); show(view.set, +$("time").value); };
+  for (const id of ["gain", "dgain", "arrow", "cut"]) $(id).oninput = redraw;
+  $("reset").onclick = () => { Object.assign(view, HOME); redraw(); };
+  let last = null;
+  stage.onpointerdown = e => { last = [e.clientX, e.clientY]; stage.setPointerCapture(e.pointerId); };
+  stage.onpointermove = e => {
+    if (!last) return;
+    view.azimuth -= (e.clientX - last[0]) * .5;
+    view.elevation = Math.max(-89, Math.min(89, view.elevation + (e.clientY - last[1]) * .5));
+    last = [e.clientX, e.clientY]; redraw();
+  };
+  stage.onpointerup = stage.onpointercancel = () => { last = null; };
+  stage.addEventListener("wheel", e => {
+    e.preventDefault(); view.zoom = Math.max(.6, Math.min(6, view.zoom * Math.exp(-e.deltaY * .0015))); redraw();
+  }, { passive: false });
+  new ResizeObserver(redraw).observe(stage);
+}
+
+(async () => {
+  if (!gl) { $("message").textContent = "This page needs WebGL 2, which this browser does not provide."; return; }
+  $("about").textContent = data.about;
+  volumes = await unpack(data.volumes);
+  arrows = { base: new Float32Array((await unpack(data.arrow_base)).buffer), vectors: new Float32Array((await unpack(data.arrow_vectors)).buffer) };
+  setup(); connect(); $("message").remove(); show("breath", 0);
+})().catch(error => { $("message").textContent = `The view did not start: ${error.message}`; });
+</script>
+</body>
+</html>
