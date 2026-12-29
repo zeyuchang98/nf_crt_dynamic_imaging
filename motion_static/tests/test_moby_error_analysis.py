@@ -110,8 +110,10 @@ class KnownAnswerTests(unittest.TestCase):
         report = analysis.subspace_report(self.build(A=A, W=W))
         self.assertAlmostEqual(report["by_map"]["g_bar"]["share_time_subspace"]["value"], 1.0, places=9)
         residual = self.truth - A @ W.T
-        self.assertAlmostEqual(report["learned_subspace"]["nrmse"]["value"],
-                               np.linalg.norm(residual) / np.linalg.norm(self.truth - self.truth.mean()), places=9)
+        spread = np.linalg.norm(self.truth - self.truth.mean())
+        self.assertAlmostEqual(report["learned_subspace"]["nrmse"]["value"], np.linalg.norm(residual) / spread, places=9)
+        self.assertAlmostEqual(report["by_frame"]["learned"]["nrmse_after_first_breath"],
+                               np.linalg.norm(residual[BREATH:]) / spread, places=9)
         self.assertLess(report["optimal_rank_3"]["nrmse"]["value"], 1e-6)
 
     def test_static_and_enhancement_residuals(self):
@@ -217,6 +219,7 @@ class EndToEndTests(truth_tests.TruthFolder):
             (lambda r: r["time_subspace"]["learned_subspace"]["nrmse"],
              norm(P - A @ np.linalg.lstsq(A, P, rcond=None)[0]) / spread),
             (lambda r: r["motion"]["all"]["relative_error"], norm(delta) / norm(v)),
+            (lambda r: r["reference_map"]["motion_error_by_map"]["g_rest"], norm(e - g_rest) / norm(v)),
             (lambda r: r["motion"]["all"]["slope"], np.sum(w * v) / np.sum(v ** 2)),
             (lambda r: r["motion"]["all"]["share_amplitude"],
              np.sum((1 - slope) ** 2 * np.sum(v ** 2, axis=(0, 2))) / norm(delta) ** 2)]

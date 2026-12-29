@@ -5,7 +5,7 @@ Last updated: 2026-12-28.
 ## Hand-off: where the 3D work stands (2026-12-28)
 
 Read this first when continuing in a new chat; the dated sections at the end hold the details.
-In progress since 2026-12-28: the error analysis of the box run (last section; METRICS.md 3.12).
+The newest results are in the error analysis of the box run (2026-12-28, last sections; METRICS.md 3.12).
 
 **Scope and data.** 3D only from 2026-12-27 (user). New DCE-MOBY data with truth on Vista:
 `$WORK/dce-mobyx-pipeline2` -> `/work/03453/villa13/vista/proj/dce-mobyx/pipeline2` (p0, p0_ref,
@@ -25,6 +25,7 @@ and give nRMSE with RRMSE beside it, in percent (user's preference).
 | Raw truth scores (`truth_scores/`) | 1262116 | E_fit 3.17% (RRMSE 2.45%); E_mot 96.4%; E_int 117% (91.3%); tumor-core curve 3.16%, tumor curve 142% |
 | Motion arrows (`motion_slices/`) | 1279597 | J's anatomy sits about 0.37-0.41 mm along the breathing direction from phase 0, at every checked frame including frame 0 |
 | Aligned scores (`aligned_scores/`) | 1281731/1281732 | one fixed per-voxel map g_bar (time mean of e): E_mot 25.6% (38.2% of u - u_bar), E_int 14.7% (11.5%), tumor curve 6.4%; the reference choice was 93% of the raw squared motion error |
+| Error analysis (`error_analysis/`) | 1285815/1285816 | J read through g_rest (map from the phases at rest): E_int 1.81%; motion slope 0.75, correlation 0.93, error 90% per-voxel amplitude, largest in flat tissue |
 | Best rank of p_ref (`rank_check/`) | 1281982 | one gap after R = 3 (sigma_3/sigma_4 = 10.3); best rank-3 error 0.36% RRMSE (0.46% nRMSE); the one-phase data rule also gives 3 |
 
 **What the evidence says.** (1) The raw motion and intensity scores are dominated by the model's
@@ -34,7 +35,9 @@ choice of reference: the anchor fixes d only at t0, J sits near the average brea
 position). (3) After alignment the motion error follows u - u_bar at 35-50% of it. The
 earlier reading "50-65% of the true amplitude" is withdrawn (2026-12-28): it took all of this error
 for amplitude loss; three saved planes give a slope of 0.82. (4) Rank is not the
-cause of the remaining 14.7% aligned E_int (rank-3 bound 0.46%); its cause is untested.
+cause of the remaining 14.7% aligned E_int (rank-3 bound 0.46%). (5) Its cause is the map g_bar, not J:
+through g_rest E_int is 1.81% (error analysis, 2026-12-28). The main error of the model is a motion
+amplitude that is too small in flat tissue.
 
 **User decisions (2026-12-27).** Align at evaluation first (done). Retraining with anchors at
 every phase-0 frame: set aside ("I don't like this multi anchor approach"). The user prefers to
@@ -49,11 +52,9 @@ change the intensity rank or add a loss term; the rank check found R = 3 right.
    fitted). Costs: one weight lambda, extra motion queries per step.
 2. Closed 2026-12-28: the user keeps R = 3. (R = 4 would lower the best tumor curves from about
    3-4% to about 1%; pooled change 0.36% -> 0.22%.)
-3. Why the motion amplitude is low after alignment (hypothesis: missed motion where the image is
-   flat). A check needs per-voxel motion-error sums: a rerun of the aligned scores' motion step
-   with one more output (about 2 min per task).
-4. The source of the 14.7% aligned E_int (alignment per voxel, edges, the 2.9% of voxels aligned
-   outside the box, network resolution).
+3. Answered 2026-12-28 (error analysis): the motion error falls with the image gradient and is 90% a
+   per-voxel amplitude error. Open: whether to add a motion prior (for example spatial smoothness).
+4. Answered 2026-12-28 (error analysis): the source is the alignment map g_bar, not J.
 5. Per-frame raw E_mot at phases 50, 100, 150 (u about 1e-8 mm, so the ratio is meaningless): also
    leave them out like phase 0?
 6. Stage D, the whole volume: artery points and the node count and wall time.
@@ -4676,7 +4677,7 @@ Interpretation:
   against 2.95%; aligned tumor curve 4.94% with g_c against 4.30%). R = 4 would lower that bound
   to about 1%, at the cost of a component 10 times weaker than the third.
 
-## Error analysis of the new box run (2026-12-28): code ready, run on Vista to do
+## Error analysis of the new box run (2026-12-28): done
 
 Asked by the user (2026-12-28): before the architecture or the loss changes, find the main error
 sources of the trained box run from the existing model (static and dynamic intensity residual,
@@ -4703,10 +4704,50 @@ p_ref frame per process group, and `maps`, which adds the partials and samples t
 of the aligned scores and the time vectors of the rank check, so the work fits in one job array and
 one short job. Tests ([tests/test_moby_error_analysis.py](tests/test_moby_error_analysis.py), 9): every
 split on a case with a known answer; on the tiny run, 1 and 3 processes give the values of a direct
-whole-array computation (1e-4 relative) and the saved aligned scores. Full suite: 266 tests pass.
+whole-array computation (1e-4 relative) and the saved aligned scores. Full suite: 266 tests pass (also after the last changes).
 
 Submitted 2026-12-28 from the Vista checkout at code ea91b2b (gh, one node per task): sums array
 1285815_[0-7] (30 min limit) and the dependent `maps` job 1285816 (20 min limit); output
 `results/dce_mobyx_box64_full_20261217_1220k_r3_s0_32node/error_analysis/`. Then copy
-`error_sums.npz` and run `moby_error_analysis --out OUT --center 35 27 33` locally. Do not pull on
-Vista before both have started.
+`error_sums.npz` and run `moby_error_analysis --out OUT --center 35 27 33` locally. All 8 tasks and the
+`maps` job exit 0 (5.5-21.6 min per task, slower than the aligned step's 4-9 min; `maps` 1 min; at most
+3.0 GB host memory). Records in
+[results/.../error_analysis/](results/dce_mobyx_box64_full_20261217_1220k_r3_s0_32node/error_analysis/error_analysis.json)
+(`error_analysis.json`, `intensity_errors.png`, `motion_errors.png`, `error_maps.png`, job logs).
+`error_sums.npz` (190 MB, every number follows from it) is on Vista and in the local results folder,
+not in git. The aligned scores are reproduced (E_int 14.72%, motion error 38.23%), and the exact
+splits add up to 1.
+
+| Question | Result (all 14,401 frames, B; 95% block-bootstrap interval) |
+| --- | --- |
+| 0 Reference map | E_int nRMSE: 117% at X, 58.9% (g_c), 14.7% [11.4, 18.2] (g_bar), **1.81% [1.61, 2.11] (g_rest)**. RMS(g_rest - g_bar) 0.130 mm |
+| 1 Static, dynamic | g_bar: 97.3% static, 2.3% enhancement, 0.4% other. g_rest: 55%, 20%, 26% (of a squared error 66 times smaller) |
+| 2 Regions, g_bar | share of squared error (voxels): outside the box 21% (2.9%), box face 29% (26%), body edge 10% (3.2%), interior 40% (68%). Without the outside voxels E_int is still 13.3%. g_rest: outside 0.8% |
+| 2 Regions, motion | relative error (share): interior 34.8% (56%), box face, g_bar groups, 44.5% (35%), body edge 43.0% (3.6%), outside 47.6% (5.4%) |
+| 3 Gradient | motion error falls with the image gradient: 41.9% in the flatter half of B, 27.6% at percentiles 95-99, 16.9% in the top 1%; interior: 39.5%, 15.1%, 15.6%. Slope 0.75 in the flatter half, 0.95 in the top 1%. The flatter 75% of B hold 75% of the squared motion error |
+| 4 Time subspace | learned a_k(t) with the best spatial maps 1.10% nRMSE, best rank 3 0.46%; angles 0.09, 0.63 and 5.3 degrees. 34% of this error is in the first breath (the known bad first frames); after it 0.90% against 0.46%. Share of the g_bar error 0.6%, of the g_rest error 37% |
+| 5 Spectrum | breathing lines hold 0.86% of the dynamic energy of p_ref and 0.007% of J's: no breathing in J. The lines in the residual are p_ref's own ripple, which J does not have |
+| 6 Motion | slope 0.752 [0.728, 0.777], correlation 0.933; 90% of the squared error is a per-voxel amplitude error (one common slope explains 42%, so it varies in space: slope p10-p90 0.39-1.03); lag -3 ms; 95% along the breathing direction; 98% repeated in every breath |
+
+What this shows (verified):
+- J is right to about 2% once read through one fixed map (g_rest), for all frames. The 14.7% through
+  g_bar is not an error of J: at the phases at rest T is 100.0% of the squared error and F 1.1%.
+- g_bar is a poor map for J because the motion is too small: g_bar averages the motion error over the
+  breath, so it is 0.130 mm RMS away from where the model holds the tissue at rest.
+- No fixed map makes both branches right: with g_rest the motion error is 57.1% of |v|, with g_bar 38.2%.
+- The motion error sits in smooth patches of homogeneous tissue away from edges (`error_maps.png`),
+  and is small at the tumor.
+
+Limits:
+- At moving frames the split D = T + F does not separate the sources: X + u lies between voxel
+  centers, where neither p nor f is observed (J at X + e_j gives 20.6% over all frames, and T and F
+  almost cancel). Its reading above uses the phases at rest only.
+- One run, one seed, one box. "Flat tissue gives no motion signal" is an interpretation: the error
+  falls with the gradient, but no training run with a motion prior tests it.
+- g_rest needs the phases without motion, which the truth gives; it is a diagnostic map.
+
+Interpretation for the next step (decision for the user): keep the intensity branch and R = 3; the
+target is the motion amplitude in flat tissue, where the image fit does not constrain d. That points
+to a prior on the motion (for example spatial smoothness), not to a change of J. The proposed zero
+time-average loss fixes the reference only; it does not address this amplitude error. The box face is
+a second, smaller source for the motion.

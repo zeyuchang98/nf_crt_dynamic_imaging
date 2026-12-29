@@ -497,6 +497,9 @@ Every share is a share of a squared error summed over $B$ and all frames.
    $g_{\mathrm{rest}}(X)=$ the mean of $\hat d(X,t_j)$ over the frames of the phases at rest
    (RMS $\lvert u\rvert$ over $B$ below $10^{-4}$ mm: phases 0, 50, 100, 150) from frame 200 on.
    There $u=0$, so $e_j=\hat d$ and $X$ is a voxel center that the data observe.
+   The motion error with $g$ in place of $\bar g$ is
+   $\sum_j\lvert e_j-g\rvert^2=\sum_j\lvert\delta_j\rvert^2+N\lvert g-\bar g\rvert^2$ per voxel, given
+   relative to $\sum_j\lvert v_j\rvert^2$.
 1. **Static and dynamic.** $\sum_jD^2=N\bar D^2+\sum_j(D-\bar D)^2$ per voxel; the second part is
    split into the span of the top 3 time vectors of $p^{\mathrm{ref}}$ with their means removed
    ("enhancement") and the rest. A pure spatial shift also gives an enhancement part, because the
@@ -509,7 +512,9 @@ Every share is a share of a squared error summed over $B$ and all frames.
 4. **Time subspace.** With $A=(a_k(t_j))$ the learned time coefficients, $\Pi_A$ the projection onto
    their span and $W_g=(b_k(X+g))$,
    $\lVert D_g\rVert^2=\lVert P(I-\Pi_A)\rVert^2+\lVert sW_gA^\top-P\Pi_A\rVert^2$ exactly. The first
-   term does not depend on $g$ and is compared with the best rank-3 error of $P$.
+   term does not depend on $g$ and is compared with the best rank-3 error of $P$. Both are also
+   given without the frames of the first breath in the numerator (the nRMSE denominator stays that
+   of all frames).
 5. **Spectrum** of $p^{\mathrm{ref}}$, $s\hat J$ and $D$ over whole breaths after the first one (mean
    removed, Hann window): below 0.2 Hz, at the breathing lines (0.4 Hz and harmonics, $\pm2$ bins),
    and elsewhere; "line excess" is the line energy above the median of the bins beside it.

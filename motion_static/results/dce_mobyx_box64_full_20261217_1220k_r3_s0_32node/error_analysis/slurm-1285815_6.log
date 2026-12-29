@@ -1,0 +1,60 @@
+
+Lmod is automatically replacing "nvidia/24.7" with "gcc/15.1.0".
+
+
+Due to MODULEPATH changes, the following have been reloaded:
+  1) openmpi/5.0.5
+
+The following have been reloaded with a version change:
+  1) nvpl/24.7 => nvpl/26.9
+
+code commit: ea91b2b1de491ed109e3b69a00cfef8bd7f7187a; task 6 of 8
+rank 6: phase 150 (1/25), 72 frames, 41 s
+rank 6: phase 151 (2/25), 72 frames, 51 s
+rank 6: phase 152 (3/25), 72 frames, 61 s
+rank 6: phase 153 (4/25), 72 frames, 71 s
+rank 6: phase 154 (5/25), 72 frames, 81 s
+rank 6: phase 155 (6/25), 72 frames, 93 s
+rank 6: phase 156 (7/25), 72 frames, 103 s
+rank 6: phase 157 (8/25), 72 frames, 115 s
+rank 6: phase 158 (9/25), 72 frames, 124 s
+rank 6: phase 159 (10/25), 72 frames, 136 s
+rank 6: phase 160 (11/25), 72 frames, 145 s
+rank 6: phase 161 (12/25), 72 frames, 156 s
+rank 6: phase 162 (13/25), 72 frames, 166 s
+rank 6: phase 163 (14/25), 72 frames, 178 s
+rank 6: phase 164 (15/25), 72 frames, 187 s
+rank 6: phase 165 (16/25), 72 frames, 197 s
+rank 6: phase 166 (17/25), 72 frames, 207 s
+rank 6: phase 167 (18/25), 72 frames, 217 s
+rank 6: phase 168 (19/25), 72 frames, 228 s
+rank 6: phase 169 (20/25), 72 frames, 238 s
+rank 6: phase 170 (21/25), 72 frames, 247 s
+rank 6: phase 171 (22/25), 72 frames, 257 s
+rank 6: phase 172 (23/25), 72 frames, 277 s
+rank 6: phase 173 (24/25), 72 frames, 288 s
+rank 6: phase 174 (25/25), 72 frames, 299 s
+rank 6: wrote motion_static/results/dce_mobyx_box64_full_20261217_1220k_r3_s0_32node/error_analysis/partials/sums_rank_6_of_8.npz in 303 s
+	Command being timed: "/work/11803/zc7665/vista/envs/nf-crt/bin/python -m motion_static.evaluation.moby_error_sums sums --run motion_static/results/dce_mobyx_box64_full_20261217_1220k_r3_s0_32node --out motion_static/results/dce_mobyx_box64_full_20261217_1220k_r3_s0_32node/error_analysis --rank 6 --world-size 8 --epsilon 1e-6 --aligned motion_static/results/dce_mobyx_box64_full_20261217_1220k_r3_s0_32node/aligned_scores --rank-check motion_static/results/dce_mobyx_box64_full_20261217_1220k_r3_s0_32node/rank_check --device cuda"
+	User time (seconds): 289.56
+	System time (seconds): 11.15
+	Percent of CPU this job got: 92%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 5:23.57
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 2948032
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 3044
+	Minor (reclaiming a frame) page faults: 1217084
+	Voluntary context switches: 90420
+	Involuntary context switches: 2816
+	Swaps: 0
+	File system inputs: 25285496
+	File system outputs: 259968
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 65536
+	Exit status: 0

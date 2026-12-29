@@ -120,7 +120,11 @@ def reference_map_report(sums):
                     cross=float(2 * sums["frame_fit_shift"][chosen].sum() / whole))
 
     distance = np.linalg.norm(sums["g_rest"] - sums["g_bar"], axis=1)
+    delta2, v2 = trace(sums["voxel_delta_delta"]), trace(sums["voxel_v_v"])
     return dict(
+        # |e - g|^2 = |e - g_bar|^2 + N |g - g_bar|^2 per voxel, as g_bar is the time mean of e.
+        motion_error_by_map=dict(g_bar=sums.relative(delta2, v2),
+                                 g_rest=sums.relative(delta2 + sums.frames * distance ** 2, v2)),
         intensity_by_map={name: sums.nrmse(sums.residual(name)["squared"]) for name in MAPS},
         intensity_at_own_position=sums.nrmse(fit2),
         shares_of_g_bar_error=dict(shift=sums.share(shift2, squared), fit=sums.share(fit2, squared),
@@ -159,6 +163,15 @@ def subspace_report(sums):
     optimal = sums["voxel_p2"] - np.sum(PV[:, :SIGNAL_RANK] ** 2, axis=1)
     basis = np.linalg.qr(sums["A"])[0]
     cosines = np.linalg.svd(basis.T @ sums["time_vectors"][:, :SIGNAL_RANK], compute_uv=False)
+    # The two subspace errors frame by frame, |P (I - Pi)|^2 at frame j, with P = (P V) V^T.
+    first_breath = sums["window"] < sums.meta["frames_per_breath"]
+    on_vectors, spread = PV.T @ PV, sums["voxel_p2"].sum() - sums["voxel_p"].sum() ** 2 / (len(PV) * sums.frames)
+    V, by_frame = sums["time_vectors"], {}
+    for key, projector in (("learned", basis), ("optimal", V[:, :SIGNAL_RANK])):
+        left = V - projector @ (projector.T @ V)
+        error = np.maximum(np.einsum("fa,ab,fb->f", left, on_vectors, left), 0)
+        by_frame[key] = dict(share_first_breath=float(error[first_breath].sum() / error.sum()),
+                             nrmse_after_first_breath=float(np.sqrt(error[~first_breath].sum() / spread)))
     by_map = {}
     for name in MAPS:
         residual = sums.residual(name)
@@ -170,7 +183,7 @@ def subspace_report(sums):
     return dict(learned_subspace=sums.nrmse(outside), optimal_rank_3=sums.nrmse(optimal),
                 principal_angles_degrees=np.degrees(np.arccos(np.clip(cosines, 0, 1))).tolist(),
                 captured_share_of_time_vectors=np.sum((basis.T @ sums["time_vectors"]) ** 2, axis=0)[:6].tolist(),
-                by_map=by_map)
+                by_frame=by_frame, by_map=by_map)
 
 
 def spectra(sums, name):
@@ -386,7 +399,8 @@ def stacked(ax, y, parts, colors):
     for value, color in zip(parts, colors):
         ax.barh(y, 100 * value, left=left, height=0.55, color=color, edgecolor="white", lw=1.5)
         if value > 0.06:
-            ax.text(left + 50 * value, y, f"{100 * value:.0f}%", ha="center", va="center", fontsize=8, color=INK)
+            ax.text(left + 50 * value, y, f"{100 * value:.0f}%", ha="center", va="center", fontsize=8,
+                    color="white" if color == MUTED else INK)
         left += 100 * value
 
 
@@ -508,12 +522,12 @@ def plot_motion(path, sums, report):
         intervals(ax, x + shift, [row["intensity"][key]["rrmse"] for row in strata.values()], color, f"J at X + {key}")
     ax.set_ylabel("RRMSE (%)", fontsize=8)
     ax.set_title("Intensity error by image gradient, interior voxels", fontsize=10, loc="left")
-    for ax in axes[1]:
+    for ax, corner in zip(axes[1], ("upper right", "upper left")):
         ax.set_xticks(x, list(strata))
         ax.set_xlabel("percentile range of |grad mean p_ref| over B", fontsize=8)
         ax.set_ylim(bottom=0)
         if strata:
-            ax.legend(fontsize=8, frameon=False)
+            ax.legend(fontsize=8, frameon=False, loc=corner)
         recessive(ax, "y")
     figure.savefig(path, dpi=140)
     pyplot(path.parent).close(figure)
